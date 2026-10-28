@@ -128,7 +128,7 @@ class CreatorFixture:
             data = (
                 {"status_code": 0, "aweme_id": "dy-note"}
                 if "/douyin/" in path
-                else {"success": True, "code": 0, "data": {"id": "xhs-note"}}
+                else {"result": 0, "data": {"id": "xhs-note"}}
             )
         elif path.endswith("/search_hashtag"):
             data = {"status_code": 0, "data": [{"id": "topic-1", "name": "cats"}]}

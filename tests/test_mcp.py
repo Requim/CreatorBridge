@@ -136,6 +136,11 @@ async def test_http_actual_protocol_auth_schema_and_workflow(settings, creator_f
                             break
                         await asyncio.sleep(0.01)
                     assert task["status"] == "succeeded"
+                    assert task["jobs"][0]["result"] == {
+                        "platform": "xhs",
+                        "accepted": True,
+                        "content_id": "xhs-note",
+                    }
                     assert "PRIVATE-COOKIE" not in json.dumps(task)
     await http.aclose()
     assert application._closed

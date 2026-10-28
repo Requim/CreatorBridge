@@ -97,3 +97,62 @@ async def test_timeout_is_unknown_and_raw_error_is_not_exposed(clients, creator_
         )
     assert error.value.uncertain
     assert "SECRET" not in str(error.value)
+
+
+@pytest.mark.parametrize("kind", ["image", "video"])
+@pytest.mark.parametrize("status", [0, "0"])
+@pytest.mark.parametrize("status_field", ["result", "code"])
+async def test_xhs_publish_accepts_publish_and_legacy_status_fields(settings, kind, status, status_field):
+    from creatorbridge.platforms import CreatorClients
+
+    def published(request):
+        assert request.url.path == (
+            "/api/xhs/create_images_note" if kind == "image" else "/api/xhs/create_note"
+        )
+        return httpx.Response(
+            200,
+            json={"code": 200, "data": {status_field: status, "msg": "成功", "data": {"id": "xhs-note"}}},
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(published)) as http:
+        result = await CreatorClients(settings, http=http).publish(
+            "xhs",
+            {"cookie": "private"},
+            {"kind": kind, "title": "Title", "description": "Body"},
+            [{"url": "https://media.example/material"}],
+        )
+    assert result == {"platform": "xhs", "accepted": True, "content_id": "xhs-note"}
+
+
+@pytest.mark.parametrize(
+    "response,uncertain",
+    [
+        ({"result": -1}, False),
+        ({"result": "-100"}, False),
+        ({"result": True}, True),
+        ({"result": None}, True),
+        ({"result": "bad"}, True),
+        ({"result": 0, "success": False}, False),
+        ({"result": 0, "code": -100}, False),
+        ({"result": -100, "code": 0}, False),
+        ({"result": 0, "code": None}, True),
+        ({"success": True, "data": {"id": "xhs-note"}}, True),
+    ],
+)
+async def test_xhs_publish_does_not_ignore_rejections_or_invalid_status(settings, response, uncertain):
+    from creatorbridge.errors import PlatformError
+    from creatorbridge.platforms import CreatorClients
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json={"code": 200, "data": response})
+        )
+    ) as http:
+        with pytest.raises(PlatformError) as raised:
+            await CreatorClients(settings, http=http).publish(
+                "xhs",
+                {"cookie": "private"},
+                {"kind": "image", "title": "Title", "description": "Body"},
+                [{"url": "https://media.example/a.jpg"}],
+            )
+    assert raised.value.uncertain == uncertain

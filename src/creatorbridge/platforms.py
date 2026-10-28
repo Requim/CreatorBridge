@@ -174,7 +174,14 @@ class CreatorClients:
             if all(security.get(k) for k in fields):
                 body.update({k: security[k] for k in fields})
         data = await self.request(platform, "publish_" + payload["kind"], body)
-        check_success(platform, data)
+        if platform == "xhs" and "result" in data:
+            # /web_api/sns/v2/note uses result; read APIs use code. If both
+            # statuses exist, neither an error nor an invalid value may be hidden.
+            if "code" in data:
+                check_success(platform, data)
+            check_success(platform, {**data, "code": data["result"]})
+        else:
+            check_success(platform, data)
         nested = data.get("data") if isinstance(data.get("data"), dict) else {}
         aweme = data.get("aweme") if isinstance(data.get("aweme"), dict) else {}
         content_id = (

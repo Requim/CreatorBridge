@@ -1,8 +1,8 @@
 # 小红书 FastAPI 与 Fuxiaoyi MCP 重构整合
 
 - 任务标识：`multiplatform-mcp`
-- 修订版本：`12`
-- 最近更新：`2026-10-28T08:19:29.715647+00:00`
+- 修订版本：`14`
+- 最近更新：`2026-10-28T08:32:01.184738+00:00`
 - 目标：在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。
 
 ## 当前状态
@@ -36,6 +36,7 @@
 - `AC-9`：Python 产品名称、入口及部署说明统一更名且原数据可恢复。
 - `AC-10`：经认证的用户身份贯穿账号、素材、登录会话、任务与后台执行；两用户越权测试通过。
 - `AC-11`：管理网页完成用户登录及主要管理流程，与 MCP 共用应用服务；真实浏览器和协议验收有证据。
+- `AC-12`：修复小红书发布结果识别并以只读证据核对历史未知任务，不重复发布
 
 ## 交付单元
 
@@ -52,6 +53,7 @@
 | `U-9` CreatorBridge 命名与兼容配置 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/pyproject.toml, Fuxiaoyi_Back/src/creatorbridge/config.py, Fuxiaoyi_Back/README.md | AC-9=通过 |
 | `U-10` 同实例用户隔离 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/src/creatorbridge/identity.py, Fuxiaoyi_Back/src/creatorbridge/storage.py, Fuxiaoyi_Back/tests/test_multiuser_mcp.py, Fuxiaoyi_Back/work/evidence/creatorbridge-review.md, Fuxiaoyi_Back/work/evidence/creatorbridge-migration.json | AC-10=通过 |
 | `U-11` 管理网页与共享权限验收 | 是 | 已完成 | U-10 | Fuxiaoyi_Back/src/creatorbridge/web.py, Fuxiaoyi_Back/src/creatorbridge/static/app.js, Fuxiaoyi_Back/work/evidence/creatorbridge-dashboard.png, Fuxiaoyi_Back/work/evidence/creatorbridge-user.png, Fuxiaoyi_Back/work/evidence/creatorbridge-live.json, Fuxiaoyi_Back/work/evidence/creatorbridge-checks.json | AC-11=通过 |
+| `U-12` 小红书发布结果识别与历史任务核对 | 是 | 已完成 | 无 | Fuxiaoyi_Back/src/creatorbridge/platforms.py, Fuxiaoyi_Back/tests/conftest.py, Fuxiaoyi_Back/tests/test_platforms.py, Fuxiaoyi_Back/tests/test_review_regressions.py, Fuxiaoyi_Back/tests/test_mcp.py, Fuxiaoyi_Back/tests/test_web.py, Fuxiaoyi_Back/work/evidence/xhs-publish-result-fix.json | AC-12=通过 |
 
 ## 阻塞与未决事项
 
@@ -72,6 +74,8 @@
 - `2026-10-28T07:42:21.293701+00:00` 产品名 CreatorBridge；按用户隔离，管理员创建用户，保留单进程 SQLite。：用户授权命名和实现隔离及管理网页；沿用既有三服务边界。已授权设计继续执行，不重复审批，不自动提交或发布。
 - `2026-10-28T08:13:07.726930+00:00` 完成 CreatorBridge；代码仓库路径保留原 Fuxiaoyi_Back，业务归属按用户。更新源路径与摘要，并以本轮完整回归及独立评审重新验证受影响旧单元。：用户授权产品更名、同实例隔离及管理网页；保留现有未提交工作和真实加密凭据。所有新功能本地完成，无自动提交、推送或公网部署。
 - `2026-10-28T08:18:09.463110+00:00` 用户明确要求将三个服务的修改提交并推送，授权覆盖此前不提交/推送的约束。：本轮用户原文：将这几个服务的修改提交并推送。沿用现有 codex 开发分支，排除私密配置、账号数据库、临时脚本和进度提案，不修改远程默认分支。
+- `2026-10-28T08:24:35.651050+00:00` 收到真实发布结果显示异常，新增U-12；历史发布结果未知时只查询，禁止重发。：用户确认App已能看到，但管理网页任务状态为unknown；该链路以前未真实发布验收。
+- `2026-10-28T08:32:01.184738+00:00` 用户确认历史笔记已删除，因此保留原始unknown任务；修复未来发布响应解析，不重发、不伪造历史成功。：只读笔记列表未找到目标且用户已删除；原始响应已丢失，真实发布回归不可据模拟验证冒称。
 
 ## 外部操作账目
 
@@ -124,6 +128,10 @@
     {
       "description": "管理网页完成用户登录及主要管理流程，与 MCP 共用应用服务；真实浏览器和协议验收有证据。",
       "id": "AC-11"
+    },
+    {
+      "description": "修复小红书发布结果识别并以只读证据核对历史未知任务，不重复发布",
+      "id": "AC-12"
     }
   ],
   "baseline_inputs": [
@@ -236,13 +244,29 @@
       "reason": "本轮用户原文：将这几个服务的修改提交并推送。沿用现有 codex 开发分支，排除私密配置、账号数据库、临时脚本和进度提案，不修改远程默认分支。",
       "summary": "用户明确要求将三个服务的修改提交并推送，授权覆盖此前不提交/推送的约束。",
       "timestamp": "2026-10-28T08:18:09.463110+00:00"
+    },
+    {
+      "affected_units": [
+        "U-12"
+      ],
+      "reason": "用户确认App已能看到，但管理网页任务状态为unknown；该链路以前未真实发布验收。",
+      "summary": "收到真实发布结果显示异常，新增U-12；历史发布结果未知时只查询，禁止重发。",
+      "timestamp": "2026-10-28T08:24:35.651050+00:00"
+    },
+    {
+      "affected_units": [
+        "U-12"
+      ],
+      "reason": "只读笔记列表未找到目标且用户已删除；原始响应已丢失，真实发布回归不可据模拟验证冒称。",
+      "summary": "用户确认历史笔记已删除，因此保留原始unknown任务；修复未来发布响应解析，不重发、不伪造历史成功。",
+      "timestamp": "2026-10-28T08:32:01.184738+00:00"
     }
   ],
   "goal": "在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。",
   "next_steps": [],
   "operations": [],
   "overall_status": "completed",
-  "revision": 12,
+  "revision": 14,
   "schema_version": 1,
   "task_id": "multiplatform-mcp",
   "title": "小红书 FastAPI 与 Fuxiaoyi MCP 重构整合",
@@ -368,7 +392,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/tests/test_mcp.py",
-          "sha256": "06e7cc8b3070304cf32786dffa58a2c60db84d1ac7f9d59df13127f6c7136769",
+          "sha256": "bf8e0ad86efb07813f81ebc16764d63f1fe242b8ad142089ce9871c934615922",
           "summary": "Actual stdio and loopback HTTP official client tests"
         },
         {
@@ -431,7 +455,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/tests/test_review_regressions.py",
-          "sha256": "f81ac449f3cea5f42dfe3322b59a8234f710bece89c65eaf7a4b595a3f13fdaf",
+          "sha256": "0ff40904482140a4241431440dfe0bac91da70647e3f23b0b2ae11e3676a247d",
           "summary": "47 regression cases for protocol and durable business state"
         }
       ],
@@ -733,8 +757,65 @@
       "required": true,
       "status": "completed",
       "title": "管理网页与共享权限验收"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-12",
+          "evidence": [
+            "先写回归：旧代码10失败/61通过；修复后针对集71通过。",
+            "完整pytest 124通过；Ruff/format/diff check通过；独立评审无阻塞，102项相关测试及临时数据库重开隔离核验通过。",
+            "仅重启CreatorBridge；真实网页API与官方MCP SDK查询同一历史任务一致，原job仍仅1条，无任何新增真实发布。",
+            "用户确认原笔记已删除；原始发布响应未保存，无法还原笔记ID。本次未进行真实发布回归，平台响应由测试替身提供。"
+          ],
+          "status": "passed",
+          "summary": "发布操作兼容 result/code 且不忽略任何显式失败；MCP、管理 HTTP API 和工作队列完整回归通过。用户已删除历史笔记，保留原任务unknown，不伪造成功或补发。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "Fuxiaoyi_Back/src/creatorbridge/platforms.py",
+          "sha256": "2340c8afa09f6307a3788d70d44cb89b635b6ed9a04b5305dbff8156598709f8",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/tests/conftest.py",
+          "sha256": "70f1b8bcf4fc3d68468e7019314af26fdef0987e2200dab1dac52b069c100bdf",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/tests/test_platforms.py",
+          "sha256": "2c670b88749f8c50d10a8f775d844e0b807edcb56dcf4a68add851dc619a6354",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/tests/test_review_regressions.py",
+          "sha256": "0ff40904482140a4241431440dfe0bac91da70647e3f23b0b2ae11e3676a247d",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/tests/test_mcp.py",
+          "sha256": "bf8e0ad86efb07813f81ebc16764d63f1fe242b8ad142089ce9871c934615922",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/tests/test_web.py",
+          "sha256": "3cae85acb04b99f084a4ea5f13c4891701fb0d835619144c5b30474b2c66dedf",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        },
+        {
+          "path": "Fuxiaoyi_Back/work/evidence/xhs-publish-result-fix.json",
+          "sha256": "2a88f4db4283416562a70b0f2a6fe46d741652cd2509ad946920a350408bb935",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-12",
+      "required": true,
+      "status": "completed",
+      "title": "小红书发布结果识别与历史任务核对"
     }
   ],
-  "updated_at": "2026-10-28T08:19:29.715647+00:00"
+  "updated_at": "2026-10-28T08:32:01.184738+00:00"
 }
 ```

@@ -293,6 +293,9 @@ async def review_app(settings, creator_fixture):
         ("xhs", {"code": None}, "unknown"),
         ("douyin", {"status_code": 8}, "failed"),
         ("xhs", {"code": -100}, "failed"),
+        ("xhs", {"result": 0, "data": {"id": "xhs-note"}}, "succeeded"),
+        ("xhs", {"result": -100}, "failed"),
+        ("xhs", {"result": None}, "unknown"),
     ],
 )
 async def test_worker_does_not_treat_missing_status_as_confirmed_rejection(
@@ -324,6 +327,12 @@ async def test_worker_does_not_treat_missing_status_as_confirmed_rejection(
                 break
             await asyncio.sleep(0.01)
         assert result["status"] == expected
+        if expected == "succeeded":
+            assert result["jobs"][0]["result"] == {
+                "platform": "xhs",
+                "accepted": True,
+                "content_id": "xhs-note",
+            }
         await asyncio.sleep(0.03)
         assert len([path for path, _ in creator_fixture.calls if "create_" in path]) == 1
         await app.worker.aclose()
