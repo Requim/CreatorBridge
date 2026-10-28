@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!requirements.lock
+!README.md
+!src/
+!src/creatorbridge/
+!src/creatorbridge/**
+**/__pycache__
+**/*.pyc

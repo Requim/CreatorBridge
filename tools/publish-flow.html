@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>浮小一发布链路验证台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211c;
+      --muted: #66716a;
+      --line: #d6ddd8;
+      --canvas: #edf1ee;
+      --surface: #ffffff;
+      --surface-2: #f6f8f6;
+      --green: #087655;
+      --green-soft: #dff1e9;
+      --amber: #b8750a;
+      --amber-soft: #fff0d5;
+      --red: #b73f38;
+      --red-soft: #fae4e1;
+      --blue: #2f608c;
+      --blue-soft: #e2edf7;
+      --shadow: 0 10px 28px rgba(23, 33, 28, 0.08);
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+
+    button, input, textarea, select { font: inherit; letter-spacing: 0; }
+
+    button {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+
+    button:hover:not(:disabled) { border-color: #8e9c94; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: 0.48; }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+    }
+
+    input, select { height: 40px; padding: 0 11px; }
+    textarea { min-height: 112px; padding: 10px 11px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(8, 118, 85, 0.12); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: minmax(230px, auto) minmax(300px, 560px) auto;
+      align-items: center;
+      gap: 22px;
+      padding: 10px 18px;
+      color: #f6fbf8;
+      background: var(--ink);
+      border-bottom: 3px solid #64b48f;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid #82c5a5;
+      border-radius: 4px;
+      color: #b8ead2;
+      font-family: Bahnschrift, sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .brand h1 { margin: 0; font-family: Bahnschrift, "Microsoft YaHei UI", sans-serif; font-size: 17px; font-weight: 650; }
+    .brand p { margin: 2px 0 0; color: #aebcb4; font-size: 12px; }
+
+    .server-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+    .server-control label { color: #aebcb4; font-size: 12px; }
+    .server-control input { height: 36px; border-color: #43534a; color: #f7fbf8; background: #243129; }
+    .server-dot { width: 8px; height: 8px; border-radius: 50%; background: #738078; }
+    .server-dot.online { background: #55d495; box-shadow: 0 0 0 4px rgba(85, 212, 149, 0.13); }
+
+    .session-box { display: flex; justify-content: flex-end; align-items: center; gap: 9px; min-width: 0; }
+    .session-copy { min-width: 0; text-align: right; }
+    .session-copy strong, .session-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-copy small { color: #aebcb4; font-size: 11px; }
+    .topbar button { height: 34px; min-height: 34px; border-color: #53645a; color: #f6fbf8; background: transparent; }
+
+    .app-shell {
+      min-height: calc(100vh - 67px);
+      display: grid;
+      grid-template-columns: 222px minmax(0, 1fr) 340px;
+      align-items: stretch;
+    }
+
+    .step-rail {
+      padding: 22px 14px;
+      background: #e4eae6;
+      border-right: 1px solid var(--line);
+    }
+
+    .rail-title { margin: 0 8px 12px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .step-list { display: grid; gap: 4px; }
+    .step-button {
+      width: 100%;
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr) 8px;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-color: transparent;
+      text-align: left;
+      background: transparent;
+    }
+    .step-button.active { border-color: #b8c5bd; background: var(--surface); box-shadow: var(--shadow); }
+    .step-number { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #aebbb3; border-radius: 50%; color: var(--muted); font-family: Bahnschrift, sans-serif; font-size: 12px; }
+    .step-button.active .step-number { border-color: var(--green); color: #fff; background: var(--green); }
+    .step-label strong, .step-label small { display: block; }
+    .step-label strong { font-size: 13px; }
+    .step-label small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .step-state { width: 7px; height: 7px; border-radius: 50%; background: #a8b2ac; }
+    .step-state.done { background: var(--green); }
+    .step-state.warn { background: var(--amber); }
+
+    .api-catalog { margin-top: 26px; border-top: 1px solid #c9d2cc; padding: 17px 8px 0; }
+    .api-catalog summary { cursor: pointer; font-weight: 700; font-size: 12px; }
+    .api-group { margin-top: 14px; }
+    .api-group h3 { margin: 0 0 6px; color: var(--muted); font-size: 11px; }
+    .api-route { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 6px; margin: 5px 0; font-family: Consolas, monospace; font-size: 10px; line-height: 1.35; }
+    .api-route b { color: var(--blue); }
+    .api-route code { overflow-wrap: anywhere; }
+
+    .workspace { min-width: 0; padding: 26px clamp(18px, 3vw, 44px) 56px; background: var(--surface); }
+    .flow-panel { display: none; max-width: 920px; margin: 0 auto; animation: panel-in 220ms ease both; }
+    .flow-panel.active { display: block; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 24px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .panel-kicker { margin: 0 0 4px; color: var(--green); font-family: Bahnschrift, sans-serif; font-size: 11px; font-weight: 700; }
+    .panel-head h2 { margin: 0; font-family: Bahnschrift, "Microsoft YaHei UI", sans-serif; font-size: 24px; font-weight: 650; }
+    .panel-status { color: var(--muted); font-size: 12px; text-align: right; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .field { display: grid; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; font-weight: 700; }
+    .field-hint { color: var(--muted); font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 20px; }
+    .primary { border-color: var(--green); color: #fff; background: var(--green); }
+    .primary:hover:not(:disabled) { border-color: #075d45; background: #075d45; }
+    .danger { border-color: #e2a09b; color: var(--red); background: var(--red-soft); }
+    .quiet { color: var(--muted); background: var(--surface-2); }
+    .button-wide { min-width: 138px; }
+
+    .user-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 24px; border: 1px solid var(--line); background: var(--line); }
+    .user-strip div { min-width: 0; padding: 13px; background: var(--surface-2); }
+    .user-strip span, .user-strip strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-strip span { color: var(--muted); font-size: 10px; }
+    .user-strip strong { margin-top: 5px; font-size: 13px; }
+
+    .notice { margin: 14px 0; padding: 11px 13px; border-left: 3px solid var(--blue); background: var(--blue-soft); line-height: 1.6; }
+    .notice.warn { border-color: var(--amber); background: var(--amber-soft); }
+    .notice.error { border-color: var(--red); background: var(--red-soft); }
+    .notice.success { border-color: var(--green); background: var(--green-soft); }
+
+    .segments { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(92px, 1fr); padding: 3px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+    .segments button { min-height: 34px; padding: 0 14px; border-color: transparent; background: transparent; }
+    .segments button.active { border-color: #b8c7be; color: var(--green); background: var(--surface); box-shadow: 0 2px 6px rgba(23, 33, 28, 0.08); }
+
+    .platform-workspace { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(300px, 1.1fr); gap: 22px; margin-top: 20px; }
+    .qr-stage { min-height: 360px; display: grid; place-items: center; align-content: center; gap: 13px; padding: 22px; border: 1px solid var(--line); background: #f8faf8; }
+    .qr-frame { width: min(260px, 82vw); aspect-ratio: 1; display: grid; place-items: center; padding: 12px; border: 1px solid #aebbb3; background: #fff; }
+    .qr-frame img { display: none; width: 100%; height: 100%; object-fit: contain; }
+    .qr-frame img.visible { display: block; }
+    .qr-empty { color: var(--muted); text-align: center; line-height: 1.7; }
+    .qr-state { max-width: 300px; color: var(--muted); text-align: center; line-height: 1.5; }
+    .qr-countdown { font-family: Consolas, monospace; color: var(--amber); font-size: 12px; }
+
+    .qr-controls { min-width: 0; }
+    .qr-controls h3 { margin: 0 0 12px; font-size: 15px; }
+    .verify-box { display: none; margin-top: 18px; padding: 15px 0; border-top: 1px solid var(--line); }
+    .verify-box.visible { display: block; }
+
+    .table-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .selection-count { color: var(--muted); font-size: 12px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); }
+    table { width: 100%; min-width: 690px; border-collapse: collapse; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { position: sticky; top: 0; z-index: 1; color: var(--muted); background: var(--surface-2); font-size: 11px; }
+    tr:last-child td { border-bottom: 0; }
+    tr.disabled-row { color: #8b948f; background: #fafbfa; }
+    .check-cell { width: 40px; }
+    .check-cell input { width: 16px; height: 16px; accent-color: var(--green); }
+    .account-name { display: flex; align-items: center; gap: 9px; min-width: 150px; }
+    .account-avatar { width: 28px; height: 28px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 50%; object-fit: cover; background: var(--surface-2); }
+    .account-avatar.fallback { display: grid; place-items: center; color: var(--muted); font-family: Bahnschrift, sans-serif; font-size: 10px; }
+
+    .tag { display: inline-flex; align-items: center; min-height: 23px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; white-space: nowrap; }
+    .tag.DY { border-color: #8da8c0; color: #315f87; background: #e6f0f7; }
+    .tag.KS { border-color: #dfa09a; color: #9c3c34; background: #f9e8e6; }
+    .tag.XHS { border-color: #d2b56f; color: #815f0f; background: #fff3d6; }
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 8px; border-radius: 999px; font-size: 10px; }
+    .status-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-ok { color: var(--green); background: var(--green-soft); }
+    .status-wait { color: var(--amber); background: var(--amber-soft); }
+    .status-bad { color: var(--red); background: var(--red-soft); }
+    .mini-button { min-height: 29px; height: 29px; padding: 0 9px; font-size: 11px; }
+
+    .publish-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; }
+    .publish-aside { padding-left: 20px; border-left: 1px solid var(--line); }
+    .publish-aside h3 { margin: 0 0 10px; font-size: 13px; }
+    .target-list { display: grid; gap: 7px; margin-bottom: 22px; }
+    .target-item { padding: 8px 9px; border: 1px solid var(--line); background: var(--surface-2); font-size: 11px; }
+
+    .upload-zone { position: relative; min-height: 128px; display: grid; place-items: center; padding: 22px; border: 1px dashed #94a39a; background: var(--surface-2); text-align: center; }
+    .upload-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .upload-zone strong, .upload-zone small { display: block; }
+    .upload-zone small { margin-top: 5px; color: var(--muted); }
+    .progress-track { display: none; height: 7px; margin-top: 10px; overflow: hidden; border-radius: 3px; background: #dfe5e1; }
+    .progress-track.visible { display: block; }
+    .progress-bar { width: 0; height: 100%; background: var(--green); transition: width 120ms linear; }
+    .upload-list { display: grid; gap: 7px; margin-top: 11px; }
+    .upload-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); }
+    .upload-item strong, .upload-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-item small { margin-top: 3px; color: var(--muted); font-family: Consolas, monospace; font-size: 10px; }
+
+    .topic-builder { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 8px; }
+    .topic-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .topic-tag { display: inline-flex; align-items: center; gap: 5px; min-height: 27px; padding: 3px 4px 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); font-size: 11px; }
+    .topic-tag button { width: 22px; min-height: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+
+    .task-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; border: 1px solid var(--line); }
+    .task-summary div { min-width: 0; padding: 12px; border-right: 1px solid var(--line); }
+    .task-summary div:last-child { border-right: 0; }
+    .task-summary span, .task-summary strong { display: block; }
+    .task-summary span { color: var(--muted); font-size: 10px; }
+    .task-summary strong { margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .detail-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .publish-verify { display: grid; grid-template-columns: minmax(100px, 1fr) auto; gap: 6px; margin-top: 7px; }
+
+    .activity-panel { min-width: 0; display: flex; flex-direction: column; background: #202a24; border-left: 1px solid #111914; color: #dce7e0; }
+    .activity-head { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #3a473f; }
+    .activity-head h2 { margin: 0; font-family: Bahnschrift, sans-serif; font-size: 13px; }
+    .activity-head button { min-height: 29px; height: 29px; border-color: #526158; color: #dce7e0; background: transparent; font-size: 10px; }
+    .log-list { flex: 1; min-height: 200px; max-height: calc(100vh - 125px); overflow: auto; padding: 10px; }
+    .log-entry { margin-bottom: 9px; padding: 10px; border: 1px solid #3a473f; border-radius: 4px; background: #26322b; }
+    .log-entry.error { border-color: #8a4c47; }
+    .log-meta { display: grid; grid-template-columns: auto auto 1fr; gap: 7px; align-items: center; margin-bottom: 7px; color: #9fb0a6; font-family: Consolas, monospace; font-size: 10px; }
+    .log-meta b { color: #8cd2b0; }
+    .log-meta span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+    .log-entry pre { margin: 0; overflow: auto; color: #dce7e0; font-family: Consolas, monospace; font-size: 10px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .log-empty { padding: 34px 10px; color: #84958b; text-align: center; line-height: 1.7; }
+
+    dialog { width: min(560px, calc(100vw - 28px)); padding: 0; border: 1px solid #93a299; border-radius: var(--radius); color: var(--ink); box-shadow: 0 28px 90px rgba(10, 17, 13, 0.32); }
+    dialog::backdrop { background: rgba(13, 20, 16, 0.62); }
+    .dialog-head { padding: 17px 18px; color: #fff; background: var(--ink); }
+    .dialog-head h2 { margin: 0; font-size: 17px; }
+    .dialog-body { padding: 18px; }
+    .confirm-summary { max-height: 310px; overflow: auto; border: 1px solid var(--line); }
+    .confirm-row { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+    .confirm-row:last-child { border-bottom: 0; }
+    .confirm-row span { color: var(--muted); }
+    .real-confirm { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; padding: 11px; background: var(--red-soft); }
+    .real-confirm input { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 1px; accent-color: var(--red); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 18px; }
+
+    .toast-stack { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: grid; gap: 8px; width: min(360px, calc(100vw - 36px)); }
+    .toast { padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); animation: toast-in 180ms ease both; }
+    .toast.success { border-left-color: var(--green); }
+    .toast.error { border-left-color: var(--red); }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .app-shell { grid-template-columns: 210px minmax(0, 1fr); }
+      .activity-panel { grid-column: 1 / -1; min-height: 300px; border-top: 1px solid #111914; border-left: 0; }
+      .log-list { max-height: 360px; }
+    }
+
+    @media (max-width: 820px) {
+      .topbar { position: static; grid-template-columns: 1fr; gap: 10px; }
+      .session-box { justify-content: flex-start; }
+      .session-copy { text-align: left; }
+      .app-shell { display: block; }
+      .step-rail { padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+      .rail-title, .api-catalog { display: none; }
+      .step-list { min-width: 670px; grid-template-columns: repeat(5, 1fr); }
+      .step-button { min-height: 48px; grid-template-columns: 25px minmax(0, 1fr); }
+      .step-state { display: none; }
+      .step-number { width: 24px; height: 24px; }
+      .step-label small { display: none; }
+      .workspace { padding: 22px 15px 44px; }
+      .platform-workspace, .publish-layout { grid-template-columns: 1fr; }
+      .publish-aside { padding: 18px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+      .task-summary { grid-template-columns: repeat(2, 1fr); }
+      .task-summary div:nth-child(2) { border-right: 0; }
+      .task-summary div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 560px) {
+      .form-grid, .user-strip { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .segments { width: 100%; grid-auto-columns: 1fr; }
+      .segments button { padding: 0 7px; }
+      .panel-head { align-items: flex-start; }
+      .panel-head h2 { font-size: 20px; }
+      .panel-status { max-width: 120px; }
+      .topic-builder { grid-template-columns: 1fr 108px; }
+      .topic-builder button { grid-column: 1 / -1; }
+      .server-control { grid-template-columns: auto 1fr; }
+      .server-dot { display: none; }
+      .confirm-row { grid-template-columns: 78px minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">FXY</div>
+      <div>
+        <h1>发布链路验证台</h1>
+        <p>Fuxiaoyi Backend</p>
+      </div>
+    </div>
+    <div class="server-control">
+      <label for="baseUrl">后端地址</label>
+      <input id="baseUrl" type="url" value="http://localhost:8080" autocomplete="off" spellcheck="false">
+      <span id="serverDot" class="server-dot" aria-label="连接状态"></span>
+    </div>
+    <div class="session-box">
+      <div class="session-copy">
+        <strong id="sessionName">未登录</strong>
+        <small id="sessionAccount">等待系统认证</small>
+      </div>
+      <button id="logoutButton" type="button" disabled>退出</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="step-rail">
+      <p class="rail-title">Flow status</p>
+      <nav id="stepList" class="step-list" aria-label="验证流程">
+        <button class="step-button active" type="button" data-step="1">
+          <span class="step-number">01</span><span class="step-label"><strong>系统登录</strong><small>JWT 认证</small></span><span class="step-state"></span>
+        </button>
+        <button class="step-button" type="button" data-step="2">
+          <span class="step-number">02</span><span class="step-label"><strong>平台扫码</strong><small>三平台登录</small></span><span class="step-state"></span>
+        </button>
+        <button class="step-button" type="button" data-step="3">
+          <span class="step-number">03</span><span class="step-label"><strong>选择账号</strong><small>定向发布</small></span><span class="step-state"></span>
+        </button>
+        <button class="step-button" type="button" data-step="4">
+          <span class="step-number">04</span><span class="step-label"><strong>素材发布</strong><small>图文或视频</small></span><span class="step-state"></span>
+        </button>
+        <button class="step-button" type="button" data-step="5">
+          <span class="step-number">05</span><span class="step-label"><strong>结果回查</strong><small>平台凭证</small></span><span class="step-state"></span>
+        </button>
+      </nav>
+
+      <details class="api-catalog">
+        <summary>本页接口清单</summary>
+        <div class="api-group">
+          <h3>系统认证</h3>
+          <div class="api-route"><b>POST</b><code>/brand/auth/login</code></div>
+          <div class="api-route"><b>GET</b><code>/brand/auth/userInfo</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/auth/logout</code></div>
+        </div>
+        <div class="api-group">
+          <h3>账号登录</h3>
+          <div class="api-route"><b>GET</b><code>/brand/account/{platform}/getLoginQrCode</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/{platform}/checkScan</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/douyin/sendVerifyCode</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/douyin/verifyCode</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/xhs/captchaInit</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/xhs/queryCaptcha</code></div>
+          <div class="api-route"><b>GET</b><code>/brand/account/richBrandAccount/getAccountByCurrentId</code></div>
+        </div>
+        <div class="api-group">
+          <h3>上传与发布</h3>
+          <div class="api-route"><b>POST</b><code>/hwObs/uploadFileToObs</code></div>
+          <div class="api-route"><b>POST</b><code>/hwObs/uploadBatch</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/content/public/image</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/content/public/video</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/content/public/publicByDetailId</code></div>
+        </div>
+        <div class="api-group">
+          <h3>结果与验证</h3>
+          <div class="api-route"><b>POST</b><code>/brand/content/public/pageByQuery</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/content/publicDetails/pageByQuery</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/douyin/publicSendVerifyCode</code></div>
+          <div class="api-route"><b>POST</b><code>/brand/account/douyin/publicVerifyCode</code></div>
+        </div>
+      </details>
+    </aside>
+
+    <section class="workspace">
+      <section class="flow-panel active" data-panel="1">
+        <div class="panel-head">
+          <div><p class="panel-kicker">STEP 01 / AUTH</p><h2>系统账号登录</h2></div>
+          <div id="authPanelStatus" class="panel-status">需要 JWT</div>
+        </div>
+        <form id="loginForm" class="form-grid">
+          <div class="field">
+            <label for="loginAccount">账号</label>
+            <input id="loginAccount" name="account" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">密码</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field full">
+            <div class="actions">
+              <button id="loginButton" class="primary button-wide" type="submit">登录并验证 Token</button>
+            </div>
+          </div>
+        </form>
+        <div id="userStrip" class="user-strip hidden">
+          <div><span>用户</span><strong id="userNameValue">-</strong></div>
+          <div><span>账号</span><strong id="userAccountValue">-</strong></div>
+          <div><span>用户 ID</span><strong id="userIdValue">-</strong></div>
+        </div>
+      </section>
+
+      <section class="flow-panel" data-panel="2">
+        <div class="panel-head">
+          <div><p class="panel-kicker">STEP 02 / PLATFORM LOGIN</p><h2>平台账号扫码</h2></div>
+          <div id="qrPanelStatus" class="panel-status">选择平台</div>
+        </div>
+        <div id="platformSegments" class="segments" role="tablist">
+          <button class="active" type="button" data-platform="DY">抖音</button>
+          <button type="button" data-platform="KS">快手</button>
+          <button type="button" data-platform="XHS">小红书</button>
+        </div>
+        <div class="platform-workspace">
+          <div class="qr-stage">
+            <div class="qr-frame">
+              <img id="qrImage" alt="平台登录二维码">
+              <div id="qrEmpty" class="qr-empty">选择新增账号或已有账号<br>生成登录二维码</div>
+            </div>
+            <div id="qrState" class="qr-state">尚未请求二维码</div>
+            <div id="qrCountdown" class="qr-countdown"></div>
+          </div>
+          <div class="qr-controls">
+            <h3 id="platformTitle">抖音账号</h3>
+            <div class="field">
+              <label for="reloginAccount">登录目标</label>
+              <select id="reloginAccount"><option value="">新增账号</option></select>
+              <span class="field-hint">选择已有账号时更新该账号的登录凭据。</span>
+            </div>
+            <div class="actions">
+              <button id="generateQrButton" class="primary" type="button">生成二维码</button>
+              <button id="stopQrButton" class="quiet" type="button" disabled>停止轮询</button>
+            </div>
+
+            <div id="dyLoginVerify" class="verify-box">
+              <div class="notice warn">抖音要求短信验证。</div>
+              <div class="actions"><button id="sendDyLoginCode" type="button">发送验证码</button></div>
+              <div class="field" style="margin-top: 10px;">
+                <label for="dyLoginCode">短信验证码</label>
+                <input id="dyLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+              </div>
+              <div class="actions"><button id="verifyDyLoginCode" class="primary" type="button">校验并完成登录</button></div>
+            </div>
+
+            <div id="xhsCaptchaVerify" class="verify-box">
+              <div class="notice warn">小红书要求二次扫码验证。</div>
+              <div class="actions"><button id="startXhsCaptcha" class="primary" type="button">生成二次验证二维码</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="flow-panel" data-panel="3">
+        <div class="panel-head">
+          <div><p class="panel-kicker">STEP 03 / TARGETS</p><h2>选择发布账号</h2></div>
+          <div id="accountPanelStatus" class="panel-status">未加载账号</div>
+        </div>
+        <div class="table-tools">
+          <span id="selectionCount" class="selection-count">已选择 0 个账号</span>
+          <button id="refreshAccountsButton" type="button">刷新账号</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="check-cell">选择</th><th>账号</th><th>平台</th><th>平台 ID</th><th>登录</th><th>发布权限</th><th>操作</th></tr></thead>
+            <tbody id="accountTableBody"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button id="toPublishButton" class="primary button-wide" type="button" disabled>使用所选账号</button>
+        </div>
+      </section>
+
+      <section class="flow-panel" data-panel="4">
+        <div class="panel-head">
+          <div><p class="panel-kicker">STEP 04 / PUBLISH</p><h2>素材与发布参数</h2></div>
+          <div id="publishPanelStatus" class="panel-status">真实发布</div>
+        </div>
+        <div class="publish-layout">
+          <div>
+            <div id="mediaSegments" class="segments">
+              <button class="active" type="button" data-media="image">图文</button>
+              <button type="button" data-media="video">视频</button>
+            </div>
+            <div class="form-grid" style="margin-top: 18px;">
+              <div class="field full">
+                <label for="publishTitle">标题</label>
+                <input id="publishTitle" maxlength="100">
+              </div>
+              <div class="field full">
+                <label for="publishContent">正文</label>
+                <textarea id="publishContent" maxlength="5000"></textarea>
+              </div>
+              <div class="field full">
+                <label>话题</label>
+                <div class="topic-builder">
+                  <input id="topicName" placeholder="输入话题名称">
+                  <select id="topicPlatform"><option value="DY">抖音</option><option value="KS">快手</option><option value="XHS">小红书</option></select>
+                  <button id="addTopicButton" type="button">添加话题</button>
+                </div>
+                <div id="topicTags" class="topic-tags"></div>
+              </div>
+              <div class="field full">
+                <label id="uploadLabel">上传图片</label>
+                <div class="upload-zone">
+                  <input id="mediaFiles" type="file" accept="image/*" multiple>
+                  <div><strong id="uploadTitle">选择或拖入图片</strong><small id="uploadHint">支持多文件，单次请求上传到 OBS</small></div>
+                </div>
+                <div id="uploadProgress" class="progress-track"><div id="uploadProgressBar" class="progress-bar"></div></div>
+                <div id="uploadList" class="upload-list"></div>
+              </div>
+              <div class="field">
+                <label for="publishTiming">发布方式</label>
+                <select id="publishTiming"><option value="now">立即发布</option><option value="scheduled">定时发布</option></select>
+              </div>
+              <div id="scheduleField" class="field hidden">
+                <label for="publishTime">发布时间</label>
+                <input id="publishTime" type="datetime-local">
+                <span class="field-hint">北京时间，至少 121 分钟后，最多 14 天。</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="submitPublishButton" class="primary button-wide" type="button">检查并确认发布</button>
+            </div>
+          </div>
+          <aside class="publish-aside">
+            <h3>发布目标</h3>
+            <div id="publishTargets" class="target-list"></div>
+            <div class="notice warn">提交后会调用真实平台发布接口。确认框会再次列出账号、素材和时间。</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="flow-panel" data-panel="5">
+        <div class="panel-head">
+          <div><p class="panel-kicker">STEP 05 / VERIFY</p><h2>发布结果回查</h2></div>
+          <div id="resultPanelStatus" class="panel-status">等待任务</div>
+        </div>
+        <div id="taskSummary" class="task-summary">
+          <div><span>业务 ID</span><strong id="taskBussId">-</strong></div>
+          <div><span>主任务</span><strong id="mainTaskState">-</strong></div>
+          <div><span>发布明细</span><strong id="detailTaskState">-</strong></div>
+          <div><span>平台凭证</span><strong id="proofTaskState">-</strong></div>
+        </div>
+        <div class="table-tools">
+          <span id="pollState" class="selection-count">尚未开始回查</span>
+          <div class="actions" style="margin-top: 0;">
+            <button id="refreshResultButton" type="button" disabled>立即刷新</button>
+            <button id="stopResultButton" type="button" disabled>停止轮询</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>账号</th><th>平台</th><th>状态</th><th>提交结果</th><th>平台凭证</th><th>操作</th></tr></thead>
+            <tbody id="resultTableBody"><tr><td colspan="6">暂无发布任务</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <aside class="activity-panel">
+      <div class="activity-head"><h2>请求流水 / 已脱敏</h2><button id="clearLogsButton" type="button">清空</button></div>
+      <div id="logList" class="log-list"><div class="log-empty">请求将在这里按时间倒序显示。<br>敏感字段不会明文记录。</div></div>
+    </aside>
+  </main>
+
+  <dialog id="confirmDialog">
+    <div class="dialog-head"><h2>确认真实发布</h2></div>
+    <div class="dialog-body">
+      <div id="confirmSummary" class="confirm-summary"></div>
+      <label class="real-confirm"><input id="realPublishCheck" type="checkbox"><span>我已核对账号和素材，确认本次操作会向真实平台发布内容。</span></label>
+    </div>
+    <div class="dialog-actions">
+      <button id="cancelConfirmButton" type="button">取消</button>
+      <button id="acceptConfirmButton" class="danger" type="button" disabled>确认发布</button>
+    </div>
+  </dialog>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PLATFORM_CONFIG = {
+        DY: { name: "抖音", route: "douyin" },
+        KS: { name: "快手", route: "kuaishou" },
+        XHS: { name: "小红书", route: "xhs" }
+      };
+      const TERMINAL_STATUSES = new Set([2, 3, 301, 302]);
+      const STATUS_META = {
+        0: ["未执行", "status-wait"],
+        1: ["执行中", "status-wait"],
+        2: ["执行完成", "status-ok"],
+        3: ["执行失败", "status-bad"],
+        301: ["登录失效", "status-bad"],
+        302: ["需要验证", "status-wait"]
+      };
+      const SENSITIVE_KEYS = new Set([
+        "authorization", "password", "cookie", "token", "qrlogintoken",
+        "qrloginsignature", "verifyticket", "newverifyflow", "encryptuid",
+        "encryptoperstaffuid", "code", "qrid", "verifyuuid", "qrcode", "imagedata"
+      ]);
+
+      const state = {
+        baseUrl: normalizeBaseUrl(sessionStorage.getItem("fxy.baseUrl") || "http://localhost:8080"),
+        token: sessionStorage.getItem("fxy.jwt") || "",
+        user: null,
+        activeStep: 1,
+        activePlatform: "DY",
+        accounts: [],
+        selectedAccountIds: new Set(),
+        accountFilter: "ALL",
+        qr: { DY: null, KS: null, XHS: null },
+        qrPoll: null,
+        mediaMode: "image",
+        uploads: { image: [], video: [] },
+        topics: [],
+        uploading: false,
+        submitting: false,
+        task: null,
+        resultPoll: null,
+        mainTask: null,
+        details: [],
+        publishVerify: {},
+        logs: []
+      };
+
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+      class ApiError extends Error {
+        constructor(message, payload, httpStatus) {
+          super(message);
+          this.name = "ApiError";
+          this.payload = payload;
+          this.httpStatus = httpStatus;
+        }
+      }
+
+      function normalizeBaseUrl(value) {
+        return String(value || "").trim().replace(/\/+$/, "");
+      }
+
+      function apiUrl(path) {
+        return `${state.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function normalizedKey(key) {
+        return String(key).replaceAll("_", "").replaceAll("-", "").toLowerCase();
+      }
+
+      function redact(value) {
+        if (Array.isArray(value)) return value.map(redact);
+        if (value && typeof value === "object") {
+          return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+            if (SENSITIVE_KEYS.has(normalizedKey(key))) return [key, "***"];
+            return [key, redact(item)];
+          }));
+        }
+        return value;
+      }
+
+      function safeJson(value) {
+        try { return JSON.stringify(redact(value), null, 2); }
+        catch { return String(value); }
+      }
+
+      function redactPath(path) {
+        try {
+          const url = new URL(path, "http://local.invalid");
+          for (const key of [...url.searchParams.keys()]) {
+            if (SENSITIVE_KEYS.has(normalizedKey(key))) url.searchParams.set(key, "***");
+          }
+          return `${url.pathname}${url.search}${url.hash}`;
+        } catch {
+          return String(path || "");
+        }
+      }
+
+      function safeExternalUrl(value) {
+        try {
+          const url = new URL(String(value || ""));
+          return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+        } catch {
+          return "";
+        }
+      }
+
+      function toast(message, type = "info") {
+        const item = document.createElement("div");
+        item.className = `toast ${type}`;
+        item.textContent = message;
+        $("#toastStack").appendChild(item);
+        window.setTimeout(() => item.remove(), 4200);
+      }
+
+      function addLog({ method, path, status, duration, request, response, error }) {
+        state.logs.unshift({
+          id: globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+          at: new Date(), method, path: redactPath(path), status, duration, request, response, error
+        });
+        state.logs = state.logs.slice(0, 80);
+        renderLogs();
+      }
+
+      function renderLogs() {
+        const container = $("#logList");
+        if (!state.logs.length) {
+          container.innerHTML = '<div class="log-empty">请求将在这里按时间倒序显示。<br>敏感字段不会明文记录。</div>';
+          return;
+        }
+        container.innerHTML = state.logs.map((entry) => {
+          const payload = entry.error
+            ? { request: redact(entry.request), error: entry.error, response: redact(entry.response) }
+            : { request: redact(entry.request), response: redact(entry.response) };
+          return `<article class="log-entry ${entry.error ? "error" : ""}">
+            <div class="log-meta"><b>${escapeHtml(entry.method)}</b><span>${escapeHtml(entry.status ?? "ERR")} / ${escapeHtml(entry.duration)}ms</span><span>${escapeHtml(entry.at.toLocaleTimeString())}</span></div>
+            <pre>${escapeHtml(entry.path)}\n${escapeHtml(safeJson(payload))}</pre>
+          </article>`;
+        }).join("");
+      }
+
+      function isSuccess(envelope) {
+        return envelope && Number(envelope.status) === 200 && String(envelope.resultCode) === "2001";
+      }
+
+      function updateTokenFromHeader(value) {
+        if (!value) return;
+        const token = String(value).replace(/^Bearer\s+/i, "").trim();
+        if (!token) return;
+        state.token = token;
+        sessionStorage.setItem("fxy.jwt", token);
+      }
+
+      function authHeaders() {
+        return state.token ? { Authorization: `Bearer ${state.token}` } : {};
+      }
+
+      async function api(path, options = {}) {
+        const method = options.method || "GET";
+        const allowFailure = Boolean(options.allowFailure);
+        const timeoutMs = Number(options.timeoutMs || 0);
+        const timeoutController = timeoutMs > 0 && !options.signal ? new AbortController() : null;
+        let timedOut = false;
+        const timeoutId = timeoutController ? window.setTimeout(() => {
+          timedOut = true;
+          timeoutController.abort();
+        }, timeoutMs) : null;
+        const started = performance.now();
+        const headers = { ...authHeaders(), ...(options.headers || {}) };
+        let body = options.body;
+        let logBody = body;
+
+        if (body && !(body instanceof FormData) && typeof body !== "string") {
+          headers["Content-Type"] = headers["Content-Type"] || "application/json";
+          logBody = body;
+          body = JSON.stringify(body);
+        } else if (typeof body === "string" && headers["Content-Type"]?.includes("json")) {
+          try { logBody = JSON.parse(body); } catch { logBody = body; }
+        }
+
+        try {
+          const response = await fetch(apiUrl(path), {
+            method,
+            headers,
+            body,
+            credentials: "omit",
+            signal: options.signal || timeoutController?.signal
+          });
+          updateTokenFromHeader(response.headers.get("Authorization"));
+          const text = await response.text();
+          let envelope = null;
+          try { envelope = text ? JSON.parse(text) : {}; }
+          catch { envelope = { raw: text }; }
+          addLog({ method, path, status: response.status, duration: Math.round(performance.now() - started), request: logBody, response: envelope });
+
+          if (response.status === 401) handleUnauthorized();
+          if (!response.ok) throw new ApiError(envelope.resultMessage || `HTTP ${response.status}`, envelope, response.status);
+          if (!allowFailure && !isSuccess(envelope)) {
+            throw new ApiError(envelope.resultMessage || "业务请求失败", envelope, response.status);
+          }
+          return envelope;
+        } catch (error) {
+          if (error.name === "AbortError" && timedOut) {
+            const message = `请求超时（${Math.ceil(timeoutMs / 1000)} 秒），请重试`;
+            addLog({ method, path, status: "TIMEOUT", duration: Math.round(performance.now() - started), request: logBody, error: message });
+            throw new ApiError(message, null, 0);
+          }
+          if (error.name === "AbortError") throw error;
+          if (!(error instanceof ApiError)) {
+            addLog({ method, path, status: "ERR", duration: Math.round(performance.now() - started), request: logBody, error: error.message });
+          }
+          throw error;
+        } finally {
+          if (timeoutId) window.clearTimeout(timeoutId);
+        }
+      }
+
+      function upload(path, formData, fileSummary, onProgress) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          const started = performance.now();
+          xhr.open("POST", apiUrl(path));
+          if (state.token) xhr.setRequestHeader("Authorization", `Bearer ${state.token}`);
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+          };
+          xhr.onerror = () => {
+            const error = new Error("上传网络错误");
+            addLog({ method: "POST", path, status: "ERR", duration: Math.round(performance.now() - started), request: fileSummary, error: error.message });
+            reject(error);
+          };
+          xhr.onload = () => {
+            updateTokenFromHeader(xhr.getResponseHeader("Authorization"));
+            let envelope = {};
+            try { envelope = xhr.responseText ? JSON.parse(xhr.responseText) : {}; }
+            catch { envelope = { raw: xhr.responseText }; }
+            addLog({ method: "POST", path, status: xhr.status, duration: Math.round(performance.now() - started), request: fileSummary, response: envelope });
+            if (xhr.status === 401) handleUnauthorized();
+            if (xhr.status < 200 || xhr.status >= 300 || !isSuccess(envelope)) {
+              reject(new ApiError(envelope.resultMessage || `上传失败 HTTP ${xhr.status}`, envelope, xhr.status));
+              return;
+            }
+            resolve(envelope);
+          };
+          xhr.send(formData);
+        });
+      }
+
+      function handleUnauthorized() {
+        state.token = "";
+        state.user = null;
+        sessionStorage.removeItem("fxy.jwt");
+        renderSession();
+        setStep(1);
+        toast("登录已失效，请重新登录", "error");
+      }
+
+      function setStep(step) {
+        if (step > 1 && !state.user) {
+          toast("请先完成系统登录", "error");
+          step = 1;
+        }
+        state.activeStep = Number(step);
+        $$(".flow-panel").forEach((panel) => panel.classList.toggle("active", Number(panel.dataset.panel) === state.activeStep));
+        $$(".step-button").forEach((button) => button.classList.toggle("active", Number(button.dataset.step) === state.activeStep));
+        renderSteps();
+      }
+
+      function renderSteps() {
+        const eligibleCount = state.accounts.filter((account) => account.eligible).length;
+        const uploadCount = state.uploads[state.mediaMode].length;
+        const proofs = state.details.filter(hasPublishProof).length;
+        const values = [Boolean(state.user), eligibleCount > 0, state.selectedAccountIds.size > 0, Boolean(state.task) || uploadCount > 0, Boolean(state.task) && state.details.length > 0 && proofs === state.details.length];
+        $$(".step-button").forEach((button, index) => {
+          const marker = button.querySelector(".step-state");
+          marker.className = `step-state ${values[index] ? "done" : ""}`;
+        });
+      }
+
+      function renderSession() {
+        const loggedIn = Boolean(state.user && state.token);
+        $("#sessionName").textContent = loggedIn ? state.user.userName || "已登录" : "未登录";
+        $("#sessionAccount").textContent = loggedIn ? state.user.userAccount || "-" : "等待系统认证";
+        $("#logoutButton").disabled = !loggedIn;
+        $("#serverDot").classList.toggle("online", loggedIn);
+        $("#authPanelStatus").textContent = loggedIn ? "Token 有效" : "需要 JWT";
+        $("#userStrip").classList.toggle("hidden", !loggedIn);
+        if (loggedIn) {
+          $("#userNameValue").textContent = state.user.userName || "-";
+          $("#userAccountValue").textContent = state.user.userAccount || "-";
+          $("#userIdValue").textContent = state.user.userId || "-";
+        }
+        renderSteps();
+      }
+
+      async function restoreSession() {
+        if (!state.token) return;
+        try {
+          const envelope = await api("/brand/auth/userInfo");
+          state.user = normalizeUser(envelope.resultBody || {});
+          renderSession();
+          await refreshAccounts(false);
+          setStep(2);
+        } catch {
+          handleUnauthorized();
+        }
+      }
+
+      function normalizeUser(value) {
+        return {
+          userName: value.userName ?? value.user_name ?? "",
+          userAccount: value.userAccount ?? value.user_account ?? value.account ?? "",
+          userId: String(value.userId ?? value.user_id ?? value.id ?? "")
+        };
+      }
+
+      async function login(event) {
+        event.preventDefault();
+        const button = $("#loginButton");
+        button.disabled = true;
+        button.textContent = "登录中...";
+        try {
+          const account = $("#loginAccount").value.trim();
+          const password = $("#loginPassword").value;
+          const envelope = await api("/brand/auth/login", { method: "POST", body: { account, password } });
+          const result = envelope.resultBody || {};
+          updateTokenFromHeader(result.token || result.authorization);
+          if (!state.token) throw new Error("登录响应未返回 Token");
+          state.user = normalizeUser(result);
+          $("#loginPassword").value = "";
+          renderSession();
+          toast("系统登录成功", "success");
+          await refreshAccounts(false);
+          setStep(2);
+        } catch (error) {
+          toast(error.message || "登录失败", "error");
+        } finally {
+          button.disabled = false;
+          button.textContent = "登录并验证 Token";
+        }
+      }
+
+      async function logout() {
+        stopQrPolling();
+        stopResultPolling();
+        try { if (state.token) await api("/brand/auth/logout", { method: "POST", allowFailure: true }); }
+        catch { /* 本地状态仍需清理 */ }
+        state.token = "";
+        state.user = null;
+        state.accounts = [];
+        state.selectedAccountIds.clear();
+        sessionStorage.removeItem("fxy.jwt");
+        renderSession();
+        renderAccounts();
+        setStep(1);
+      }
+
+      function deepFindByKeys(value, keys) {
+        const wanted = new Set(keys.map(normalizedKey));
+        const visited = new Set();
+        function walk(item) {
+          if (!item || typeof item !== "object" || visited.has(item)) return undefined;
+          visited.add(item);
+          for (const [key, child] of Object.entries(item)) {
+            if (wanted.has(normalizedKey(key)) && child !== null && child !== "") return child;
+          }
+          for (const child of Object.values(item)) {
+            const found = walk(child);
+            if (found !== undefined) return found;
+          }
+          return undefined;
+        }
+        return walk(value);
+      }
+
+      function normalizeQrImage(value) {
+        const source = String(value || "").trim();
+        if (!source) return "";
+        if (/^data:image\//i.test(source) || /^https?:\/\//i.test(source) || /^blob:/i.test(source)) return source;
+        const base64Part = source.includes("base64,") ? source.split("base64,").pop() : source;
+        if (/^[A-Za-z0-9+/=\s]+$/.test(base64Part) && base64Part.replace(/\s/g, "").length > 100) {
+          return `data:image/png;base64,${base64Part.replace(/\s/g, "")}`;
+        }
+        return "";
+      }
+
+      function selectPlatform(platform) {
+        if (platform === state.activePlatform) return;
+        stopQrPolling();
+        state.activePlatform = platform;
+        renderQrWorkspace();
+      }
+
+      function renderQrWorkspace() {
+        $$("#platformSegments button").forEach((button) => button.classList.toggle("active", button.dataset.platform === state.activePlatform));
+        const config = PLATFORM_CONFIG[state.activePlatform];
+        $("#platformTitle").textContent = `${config.name}账号`;
+        const accounts = state.accounts.filter((account) => account.platformType === state.activePlatform);
+        $("#reloginAccount").innerHTML = `<option value="">新增账号</option>${accounts.map((account) => `<option value="${escapeHtml(account.id)}">重新登录：${escapeHtml(account.userName || account.userId || account.id)}</option>`).join("")}`;
+
+        const qr = state.qr[state.activePlatform];
+        const image = qr?.secondaryImage || qr?.image || "";
+        $("#qrImage").src = image;
+        $("#qrImage").classList.toggle("visible", Boolean(image));
+        $("#qrEmpty").classList.toggle("hidden", Boolean(image));
+        $("#qrState").textContent = qr?.message || "尚未请求二维码";
+        $("#qrPanelStatus").textContent = qr ? qr.phaseLabel || config.name : "选择平台";
+        $("#stopQrButton").disabled = !state.qrPoll;
+        $("#dyLoginVerify").classList.toggle("visible", state.activePlatform === "DY" && qr?.phase === "sms");
+        $("#xhsCaptchaVerify").classList.toggle("visible", state.activePlatform === "XHS" && qr?.phase === "captcha-required");
+        updateQrCountdown();
+      }
+
+      async function generateQr(accountIdOverride) {
+        if (!state.user) return toast("请先登录系统账号", "error");
+        stopQrPolling();
+        const platform = state.activePlatform;
+        const config = PLATFORM_CONFIG[platform];
+        const accountId = accountIdOverride !== undefined ? String(accountIdOverride || "") : $("#reloginAccount").value;
+        const qrState = { platform, accountId, phase: "loading", phaseLabel: "请求二维码", message: "正在请求三方二维码..." };
+        state.qr[platform] = qrState;
+        renderQrWorkspace();
+        $("#generateQrButton").disabled = true;
+        try {
+          const query = accountId ? `?accountId=${encodeURIComponent(accountId)}` : "";
+          const envelope = await api(`/brand/account/${config.route}/getLoginQrCode${query}`);
+          const data = envelope.resultBody || {};
+          if (platform === "DY") {
+            Object.assign(qrState, {
+              image: normalizeQrImage(data.imageData), cookie: data.cookie, token: data.token,
+              accountId: String(data.accountId || accountId || "")
+            });
+            if (!qrState.image || !qrState.cookie || !qrState.token) throw new Error("抖音二维码响应字段不完整");
+          } else if (platform === "KS") {
+            Object.assign(qrState, {
+              image: normalizeQrImage(deepFindByKeys(data, ["imageData", "qrcode", "qrCode", "qr_code", "base64_qr_code"])),
+              qrLoginToken: deepFindByKeys(data, ["qrLoginToken", "qr_login_token"]),
+              qrLoginSignature: deepFindByKeys(data, ["qrLoginSignature", "qr_login_signature"]),
+              accountId: String(deepFindByKeys(data, ["accountId"]) || accountId || "")
+            });
+            if (!qrState.image || !qrState.qrLoginToken || !qrState.qrLoginSignature) throw new Error("快手二维码响应字段不完整");
+          } else {
+            Object.assign(qrState, {
+              image: normalizeQrImage(data.imageData), cookie: data.cookie, qrId: data.qrId,
+              code: data.code, accountId: String(data.accountId || accountId || "")
+            });
+            if (!qrState.image || !qrState.cookie || !qrState.qrId || !qrState.code) throw new Error("小红书二维码响应字段不完整");
+          }
+          qrState.phase = "pending";
+          qrState.phaseLabel = "等待扫码";
+          qrState.message = `请使用${config.name}扫码，页面会自动检查登录状态。`;
+          renderQrWorkspace();
+          startQrPolling(platform);
+        } catch (error) {
+          qrState.phase = "error";
+          qrState.phaseLabel = "二维码失败";
+          qrState.message = error.message || "二维码请求失败";
+          renderQrWorkspace();
+          toast(qrState.message, "error");
+        } finally {
+          $("#generateQrButton").disabled = false;
+        }
+      }
+
+      function startQrPolling(platform) {
+        stopQrPolling();
+        state.qrPoll = { platform, deadline: Date.now() + 8 * 60 * 1000, timer: null, inFlight: false };
+        $("#stopQrButton").disabled = false;
+        scheduleQrPoll(200);
+      }
+
+      function scheduleQrPoll(delay = 2000) {
+        if (!state.qrPoll) return;
+        clearTimeout(state.qrPoll.timer);
+        state.qrPoll.timer = window.setTimeout(runQrPoll, delay);
+      }
+
+      async function runQrPoll() {
+        const poll = state.qrPoll;
+        if (!poll || poll.inFlight) return;
+        if (Date.now() >= poll.deadline) {
+          const qr = state.qr[poll.platform];
+          qr.phase = "expired";
+          qr.phaseLabel = "已超时";
+          qr.message = "二维码轮询已达到 8 分钟，请重新生成。";
+          stopQrPolling();
+          renderQrWorkspace();
+          return;
+        }
+        poll.inFlight = true;
+        let keepPolling = true;
+        try {
+          if (poll.platform === "DY") keepPolling = await pollDouyinLogin();
+          if (poll.platform === "KS") keepPolling = await pollKuaishouLogin();
+          if (poll.platform === "XHS") keepPolling = await pollXhsLogin();
+        } catch (error) {
+          if (error.name === "AbortError") return;
+          const qr = state.qr[poll.platform];
+          qr.phase = "error";
+          qr.phaseLabel = "登录失败";
+          qr.message = error.message || "扫码状态检查失败";
+          keepPolling = false;
+          toast(qr.message, "error");
+        } finally {
+          if (state.qrPoll === poll) poll.inFlight = false;
+        }
+        renderQrWorkspace();
+        if (!keepPolling) stopQrPolling();
+        else scheduleQrPoll(2000);
+      }
+
+      async function pollDouyinLogin() {
+        const qr = state.qr.DY;
+        const params = new URLSearchParams({ cookie: qr.cookie, token: qr.token });
+        if (qr.accountId) params.set("accountId", qr.accountId);
+        const envelope = await api(`/brand/account/douyin/checkScan?${params}`, { method: "POST" });
+        const data = envelope.resultBody || {};
+        Object.assign(qr, data);
+        if (data.verify === "yes") {
+          qr.phase = "sms";
+          qr.phaseLabel = "短信验证";
+          qr.message = "扫码完成，需要短信验证码。";
+          return false;
+        }
+        if (data.verify === "no") {
+          await completePlatformLogin("DY");
+          return false;
+        }
+        qr.message = "二维码已生成，等待扫码或确认。";
+        return true;
+      }
+
+      async function pollKuaishouLogin() {
+        const qr = state.qr.KS;
+        const params = new URLSearchParams({
+          qrLoginToken: qr.qrLoginToken,
+          qrLoginSignature: qr.qrLoginSignature
+        });
+        if (qr.accountId) params.set("accountId", qr.accountId);
+        const envelope = await api(`/brand/account/kuaishou/checkScan?${params}`, { method: "POST", allowFailure: true });
+        if (isSuccess(envelope)) {
+          await completePlatformLogin("KS");
+          return false;
+        }
+        const message = envelope.resultMessage || "";
+        if (/过期|已存在|不一致|错误|异常/.test(message)) throw new Error(message);
+        qr.message = "等待快手扫码确认。";
+        return true;
+      }
+
+      async function pollXhsLogin() {
+        const qr = state.qr.XHS;
+        if (qr.phase === "captcha") {
+          const envelope = await api("/brand/account/xhs/queryCaptcha", {
+            method: "POST", allowFailure: true, body: {
+              accountId: qr.accountId, cookie: qr.cookie, verifyBiz: String(qr.verifyBiz || ""),
+              verifyType: String(qr.verifyType || ""), verifyUuid: String(qr.verifyUuid || ""),
+              rid: String(qr.rid || ""), qrId: qr.qrId, code: qr.code
+            }
+          });
+          if (!isSuccess(envelope)) throw new Error(envelope.resultMessage || "二次验证失败");
+          if (envelope.resultBody?.verify === "lx") {
+            qr.message = "等待完成小红书二次扫码。";
+            return true;
+          }
+          await completePlatformLogin("XHS");
+          return false;
+        }
+
+        const params = new URLSearchParams({ cookie: qr.cookie, qrId: qr.qrId, code: qr.code });
+        if (qr.accountId) params.set("accountId", qr.accountId);
+        const envelope = await api(`/brand/account/xhs/checkScan?${params}`, { method: "POST", allowFailure: true });
+        if (!isSuccess(envelope)) {
+          const message = envelope.resultMessage || "登录失败";
+          if (/已校验/.test(message)) {
+            await completePlatformLogin("XHS");
+            return false;
+          }
+          throw new Error(message);
+        }
+        const data = envelope.resultBody || {};
+        Object.assign(qr, data);
+        if (data.verify === "yes") {
+          qr.phase = "captcha-required";
+          qr.phaseLabel = "二次验证";
+          qr.message = "需要生成小红书二次验证二维码。";
+          return false;
+        }
+        if (data.verify === "no") {
+          await completePlatformLogin("XHS");
+          return false;
+        }
+        qr.message = "等待小红书扫码确认。";
+        return true;
+      }
+
+      async function completePlatformLogin(platform) {
+        const qr = state.qr[platform];
+        qr.phase = "complete";
+        qr.phaseLabel = "登录完成";
+        qr.message = `${PLATFORM_CONFIG[platform].name}账号已完成登录，正在刷新账号列表。`;
+        stopQrPolling();
+        renderQrWorkspace();
+        toast(`${PLATFORM_CONFIG[platform].name}账号登录完成`, "success");
+        try {
+          await refreshAccounts(false);
+          qr.message = `${PLATFORM_CONFIG[platform].name}账号已完成登录，账号列表已刷新。`;
+        } catch (error) {
+          qr.message = `${PLATFORM_CONFIG[platform].name}账号已完成登录，但账号列表刷新失败，请手动刷新。`;
+          toast(error.message || "账号列表刷新失败", "error");
+        }
+        renderQrWorkspace();
+      }
+
+      function stopQrPolling() {
+        if (state.qrPoll?.timer) clearTimeout(state.qrPoll.timer);
+        state.qrPoll = null;
+        $("#stopQrButton").disabled = true;
+        updateQrCountdown();
+      }
+
+      function updateQrCountdown() {
+        const element = $("#qrCountdown");
+        if (!state.qrPoll) { element.textContent = ""; return; }
+        const seconds = Math.max(0, Math.ceil((state.qrPoll.deadline - Date.now()) / 1000));
+        element.textContent = `剩余 ${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      }
+
+      function buildDouyinSmsPayload(qr, code) {
+        const fields = [
+          "token", "cookie", "accountId", "pwd", "encrypt_uid",
+          "new_verify_flow", "encrypt_oper_staff_uid", "verify_ticket"
+        ];
+        const payload = Object.fromEntries(fields.map((field) => [field, String(qr?.[field] ?? "")]));
+        if (code !== undefined) payload.code = String(code);
+        return payload;
+      }
+
+      async function sendDyLoginCode() {
+        const qr = state.qr.DY;
+        if (!qr) return;
+        try {
+          const envelope = await api("/brand/account/douyin/sendVerifyCode", {
+            method: "POST", body: buildDouyinSmsPayload(qr)
+          });
+          Object.assign(qr, envelope.resultBody || {});
+          toast("登录验证码已发送", "success");
+        } catch (error) { toast(error.message, "error"); }
+      }
+
+      async function verifyDyLoginCode() {
+        const qr = state.qr.DY;
+        const code = $("#dyLoginCode").value.trim();
+        const button = $("#verifyDyLoginCode");
+        if (!qr) return toast("请先生成抖音登录二维码", "error");
+        if (!code) return toast("请输入短信验证码", "error");
+        button.disabled = true;
+        button.textContent = "校验中...";
+        qr.phase = "verifying";
+        qr.phaseLabel = "验证码校验中";
+        qr.message = "正在提交短信验证码并确认登录状态，请稍候。";
+        renderQrWorkspace();
+        toast("正在校验验证码，请稍候", "info");
+        try {
+          const envelope = await api("/brand/account/douyin/verifyCode", {
+            method: "POST", body: buildDouyinSmsPayload(qr, code), timeoutMs: 190000
+          });
+          Object.assign(qr, envelope.resultBody || {});
+          $("#dyLoginCode").value = "";
+          if (envelope.resultBody?.verify === "no") await completePlatformLogin("DY");
+          else {
+            qr.phase = "pending";
+            qr.phaseLabel = "确认登录中";
+            qr.message = "验证码通过，继续确认登录状态。";
+            startQrPolling("DY");
+          }
+          renderQrWorkspace();
+        } catch (error) {
+          qr.phase = "sms";
+          qr.phaseLabel = "验证码校验失败";
+          qr.message = error.message || "验证码校验失败，请重试。";
+          renderQrWorkspace();
+          toast(qr.message, "error");
+        } finally {
+          button.disabled = false;
+          button.textContent = "校验并完成登录";
+        }
+      }
+
+      async function startXhsCaptcha() {
+        const qr = state.qr.XHS;
+        if (!qr) return;
+        try {
+          const envelope = await api("/brand/account/xhs/captchaInit", { method: "POST", body: {
+            accountId: qr.accountId, cookie: qr.cookie, verifyBiz: String(qr.verifyBiz || ""),
+            verifyType: String(qr.verifyType || ""), verifyUuid: String(qr.verifyUuid || "")
+          } });
+          Object.assign(qr, envelope.resultBody || {});
+          qr.secondaryImage = normalizeQrImage(envelope.resultBody?.qrCode);
+          qr.phase = "captcha";
+          qr.phaseLabel = "二次扫码";
+          qr.message = "请扫描二次验证二维码。";
+          renderQrWorkspace();
+          startQrPolling("XHS");
+        } catch (error) { toast(error.message, "error"); }
+      }
+
+      function pick(value, ...keys) {
+        for (const key of keys) if (value?.[key] !== undefined && value[key] !== null) return value[key];
+        return undefined;
+      }
+
+      function normalizeAccount(value) {
+        const publishStatus = Number(pick(value, "publishStatus", "publish_status") ?? 0);
+        const taskStatus = Number(pick(value, "taskStatus", "task_status") ?? 0);
+        return {
+          id: String(pick(value, "id") ?? ""),
+          userId: String(pick(value, "userId", "user_id") ?? ""),
+          userName: String(pick(value, "userName", "user_name") ?? ""),
+          platformType: String(pick(value, "platformType", "platform_type") ?? ""),
+          publishStatus,
+          taskStatus,
+          avatarImage: String(pick(value, "avatarImage", "avatar_image") ?? ""),
+          eligible: publishStatus === 1 && taskStatus === 1
+        };
+      }
+
+      async function refreshAccounts(showToast = true) {
+        if (!state.user) return;
+        try {
+          const envelope = await api("/brand/account/richBrandAccount/getAccountByCurrentId");
+          state.accounts = Array.isArray(envelope.resultBody) ? envelope.resultBody.map(normalizeAccount) : [];
+          const validIds = new Set(state.accounts.filter((account) => account.eligible).map((account) => account.id));
+          state.selectedAccountIds = new Set([...state.selectedAccountIds].filter((id) => validIds.has(id)));
+          renderAccounts();
+          renderQrWorkspace();
+          renderPublishTargets();
+          if (showToast) toast(`已加载 ${state.accounts.length} 个账号`, "success");
+        } catch (error) {
+          toast(error.message || "账号加载失败", "error");
+        }
+      }
+
+      function renderAccounts() {
+        const body = $("#accountTableBody");
+        const accounts = state.accountFilter === "ALL" ? state.accounts : state.accounts.filter((account) => account.platformType === state.accountFilter);
+        if (!accounts.length) {
+          body.innerHTML = '<tr><td colspan="7">暂无账号，请先完成平台扫码登录。</td></tr>';
+        } else {
+          body.innerHTML = accounts.map((account) => {
+            const checked = state.selectedAccountIds.has(account.id);
+            const avatar = account.avatarImage
+              ? `<img class="account-avatar" src="${escapeHtml(account.avatarImage)}" alt="">`
+              : `<span class="account-avatar fallback">${escapeHtml((account.userName || account.platformType || "A").slice(0, 2))}</span>`;
+            return `<tr class="${account.eligible ? "" : "disabled-row"}">
+              <td class="check-cell"><input type="checkbox" data-account-select="${escapeHtml(account.id)}" ${checked ? "checked" : ""} ${account.eligible ? "" : "disabled"}></td>
+              <td><div class="account-name">${avatar}<div><strong>${escapeHtml(account.userName || "未命名账号")}</strong><div class="field-hint">内部 ID ${escapeHtml(account.id)}</div></div></div></td>
+              <td><span class="tag ${escapeHtml(account.platformType)}">${escapeHtml(PLATFORM_CONFIG[account.platformType]?.name || account.platformType)}</span></td>
+              <td>${escapeHtml(account.userId || "-")}</td>
+              <td><span class="status-badge ${account.taskStatus === 1 ? "status-ok" : "status-bad"}">${account.taskStatus === 1 ? "有效" : "失效"}</span></td>
+              <td><span class="status-badge ${account.publishStatus === 1 ? "status-ok" : "status-bad"}">${account.publishStatus === 1 ? "可发布" : "不可发布"}</span></td>
+              <td><button class="mini-button" type="button" data-account-relogin="${escapeHtml(account.id)}" data-platform="${escapeHtml(account.platformType)}">重新登录</button></td>
+            </tr>`;
+          }).join("");
+        }
+        const eligible = state.accounts.filter((account) => account.eligible).length;
+        $("#accountPanelStatus").textContent = `${eligible} 个可发布账号`;
+        $("#selectionCount").textContent = `已选择 ${state.selectedAccountIds.size} 个账号`;
+        $("#toPublishButton").disabled = state.selectedAccountIds.size === 0;
+        renderSteps();
+      }
+
+      function toggleAccount(accountId, selected) {
+        if (selected) state.selectedAccountIds.add(accountId);
+        else state.selectedAccountIds.delete(accountId);
+        $("#selectionCount").textContent = `已选择 ${state.selectedAccountIds.size} 个账号`;
+        $("#toPublishButton").disabled = state.selectedAccountIds.size === 0;
+        renderPublishTargets();
+        renderSteps();
+      }
+
+      function selectedAccounts() {
+        return state.accounts.filter((account) => state.selectedAccountIds.has(account.id));
+      }
+
+      function setMediaMode(mode) {
+        state.mediaMode = mode;
+        $$("#mediaSegments button").forEach((button) => button.classList.toggle("active", button.dataset.media === mode));
+        const imageMode = mode === "image";
+        $("#mediaFiles").accept = imageMode ? "image/*" : "video/*";
+        $("#mediaFiles").multiple = imageMode;
+        $("#uploadLabel").textContent = imageMode ? "上传图片" : "上传视频";
+        $("#uploadTitle").textContent = imageMode ? "选择或拖入图片" : "选择一个视频";
+        $("#uploadHint").textContent = imageMode ? "支持多文件，单次请求上传到 OBS" : "最大 500MB，上传到 OBS 后再发布";
+        renderUploads();
+        renderSteps();
+      }
+
+      async function handleFiles(files) {
+        if (!files.length || state.uploading) return;
+        const selectedFiles = Array.from(files);
+        if (selectedFiles.some((file) => file.size > 500 * 1024 * 1024)) return toast("单个文件不能超过 500MB", "error");
+        if (state.mediaMode === "video" && selectedFiles.length !== 1) return toast("视频模式一次只能选择一个文件", "error");
+        state.uploading = true;
+        $("#uploadProgress").classList.add("visible");
+        $("#uploadProgressBar").style.width = "0%";
+        const form = new FormData();
+        const path = state.mediaMode === "image" ? "/hwObs/uploadBatch" : "/hwObs/uploadFileToObs";
+        selectedFiles.forEach((file) => form.append(state.mediaMode === "image" ? "files" : "file", file));
+        try {
+          const envelope = await upload(path, form, { files: selectedFiles.map((file) => ({ name: file.name, size: file.size })) }, (progress) => {
+            $("#uploadProgressBar").style.width = `${progress}%`;
+          });
+          const result = envelope.resultBody;
+          const items = Array.isArray(result) ? result : [result];
+          const uploads = items.filter(Boolean).map((item, index) => ({
+            id: String(item.id || `${Date.now()}-${index}`),
+            name: item.fileName || selectedFiles[index]?.name || "已上传文件",
+            url: item.url || item.fileUrl || ""
+          })).filter((item) => item.url);
+          if (!uploads.length) throw new Error("上传成功但响应中没有文件 URL");
+          if (state.mediaMode === "video") state.uploads.video = uploads.slice(0, 1);
+          else state.uploads.image.push(...uploads);
+          renderUploads();
+          toast(`已上传 ${uploads.length} 个文件`, "success");
+        } catch (error) {
+          toast(error.message || "上传失败", "error");
+        } finally {
+          state.uploading = false;
+          $("#mediaFiles").value = "";
+          window.setTimeout(() => $("#uploadProgress").classList.remove("visible"), 500);
+        }
+      }
+
+      function renderUploads() {
+        const uploads = state.uploads[state.mediaMode];
+        $("#uploadList").innerHTML = uploads.map((item, index) => `<div class="upload-item">
+          <div><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.url)}</small></div>
+          <button class="mini-button" type="button" data-remove-upload="${index}">移除</button>
+        </div>`).join("");
+      }
+
+      function addTopic() {
+        const name = $("#topicName").value.trim().replace(/^#/, "");
+        const platformType = $("#topicPlatform").value;
+        if (!name) return;
+        state.topics.push({ name, platformType });
+        $("#topicName").value = "";
+        renderTopics();
+      }
+
+      function renderTopics() {
+        $("#topicTags").innerHTML = state.topics.map((topic, index) => `<span class="topic-tag"><span class="tag ${escapeHtml(topic.platformType)}">${escapeHtml(PLATFORM_CONFIG[topic.platformType]?.name)}</span>#${escapeHtml(topic.name)}<button type="button" data-remove-topic="${index}" aria-label="移除话题">×</button></span>`).join("");
+      }
+
+      function renderPublishTargets() {
+        const accounts = selectedAccounts();
+        $("#publishTargets").innerHTML = accounts.length ? accounts.map((account) => `<div class="target-item"><span class="tag ${escapeHtml(account.platformType)}">${escapeHtml(PLATFORM_CONFIG[account.platformType]?.name)}</span> ${escapeHtml(account.userName || account.userId || account.id)}</div>`).join("") : '<div class="field-hint">尚未选择发布账号</div>';
+        renderSteps();
+      }
+
+      function updateScheduleBounds() {
+        const input = $("#publishTime");
+        const now = Date.now();
+        const toLocalValue = (date) => {
+          const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+          return local.toISOString().slice(0, 16);
+        };
+        input.min = toLocalValue(new Date(now + 121 * 60000));
+        input.max = toLocalValue(new Date(now + 14 * 24 * 60 * 60000));
+      }
+
+      function buildPublishPayload() {
+        const accounts = selectedAccounts();
+        if (!accounts.length) throw new Error("请选择至少一个可发布账号");
+        const uploads = state.uploads[state.mediaMode];
+        if (!uploads.length) throw new Error(state.mediaMode === "image" ? "请先上传图片" : "请先上传视频");
+        const title = $("#publishTitle").value.trim();
+        const content = $("#publishContent").value.trim();
+        if (!title && !content) throw new Error("标题和正文不能同时为空");
+        let publishTime = "";
+        if ($("#publishTiming").value === "scheduled") {
+          const raw = $("#publishTime").value;
+          if (!raw) throw new Error("请选择定时发布时间");
+          const timestamp = new Date(raw).getTime();
+          const diff = timestamp - Date.now();
+          if (diff < 121 * 60000 || diff > 14 * 24 * 60 * 60000) throw new Error("定时时间必须在 121 分钟至 14 天之间");
+          publishTime = new Date(timestamp).toISOString();
+        }
+        const payload = {
+          platformTypes: [...new Set(accounts.map((account) => account.platformType))],
+          accountIds: accounts.map((account) => account.id),
+          title,
+          content,
+          topics: state.topics.filter((topic) => accounts.some((account) => account.platformType === topic.platformType)),
+          publishTime,
+          publishSource: ""
+        };
+        if (state.mediaMode === "image") payload.images = uploads.map((item) => item.url);
+        else payload.videoUrl = uploads[0].url;
+        return { payload, accounts, uploads };
+      }
+
+      function confirmRows(rows) {
+        return rows.map(([label, value]) => `<div class="confirm-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+      }
+
+      function requestRealPublishConfirmation(rows) {
+        return new Promise((resolve) => {
+          const dialog = $("#confirmDialog");
+          $("#confirmSummary").innerHTML = confirmRows(rows);
+          $("#realPublishCheck").checked = false;
+          $("#acceptConfirmButton").disabled = true;
+          dialog.returnValue = "";
+          dialog.showModal();
+          let settled = false;
+          const cancelHandler = (event) => {
+            event.preventDefault();
+            finish(false);
+          };
+          const finish = (accepted) => {
+            if (settled) return;
+            settled = true;
+            dialog.removeEventListener("cancel", cancelHandler);
+            dialog.close();
+            $("#acceptConfirmButton").onclick = null;
+            $("#cancelConfirmButton").onclick = null;
+            resolve(accepted);
+          };
+          dialog.addEventListener("cancel", cancelHandler);
+          $("#acceptConfirmButton").onclick = () => finish(true);
+          $("#cancelConfirmButton").onclick = () => finish(false);
+        });
+      }
+
+      async function submitPublish() {
+        if (state.submitting) return;
+        let built;
+        try { built = buildPublishPayload(); }
+        catch (error) { toast(error.message, "error"); return; }
+        const { payload, accounts, uploads } = built;
+        const confirmed = await requestRealPublishConfirmation([
+          ["内容类型", state.mediaMode === "image" ? "图文" : "视频"],
+          ["平台", payload.platformTypes.map((code) => PLATFORM_CONFIG[code]?.name || code).join("、")],
+          ["目标账号", accounts.map((account) => account.userName || account.userId || account.id).join("、")],
+          ["素材", uploads.map((item) => item.name).join("、")],
+          ["发布时间", payload.publishTime ? new Date(payload.publishTime).toLocaleString() : "立即发布"]
+        ]);
+        if (!confirmed) return;
+
+        state.submitting = true;
+        $("#submitPublishButton").disabled = true;
+        $("#submitPublishButton").textContent = "正在提交...";
+        try {
+          const path = state.mediaMode === "image" ? "/brand/content/public/image" : "/brand/content/public/video";
+          const envelope = await api(path, { method: "POST", body: payload });
+          const bussId = String(envelope.resultBody || "");
+          if (!bussId) throw new Error("发布响应未返回业务 ID");
+          state.task = {
+            bussId,
+            mediaMode: state.mediaMode,
+            accountIds: accounts.map((account) => account.id),
+            submittedAt: Date.now()
+          };
+          state.mainTask = null;
+          state.details = [];
+          renderTask();
+          setStep(5);
+          startResultPolling();
+          toast("发布任务已提交，开始回查", "success");
+        } catch (error) {
+          toast(error.message || "发布任务提交失败", "error");
+        } finally {
+          state.submitting = false;
+          $("#submitPublishButton").disabled = false;
+          $("#submitPublishButton").textContent = "检查并确认发布";
+        }
+      }
+
+      function normalizeDetail(value) {
+        return {
+          id: String(pick(value, "id") ?? ""),
+          bussId: String(pick(value, "bussId", "buss_id") ?? ""),
+          accountId: String(pick(value, "accountId", "account_id") ?? ""),
+          platformType: String(pick(value, "platformType", "platform_type") ?? ""),
+          userName: String(pick(value, "userName", "user_name") ?? ""),
+          status: Number(pick(value, "status") ?? 0),
+          submitRes: String(pick(value, "submitRes", "submit_res", "remark") ?? ""),
+          platformContentId: String(pick(value, "platformContentId", "platform_content_id") ?? ""),
+          contentUrl: String(pick(value, "contentUrl", "content_url") ?? "")
+        };
+      }
+
+      function hasPublishProof(detail) {
+        return detail.status === 2 && Boolean(detail.platformContentId || safeExternalUrl(detail.contentUrl));
+      }
+
+      async function refreshResults(showToast = false) {
+        if (!state.task) return;
+        const body = { pagination: { page: 1, size: 100 }, filter: { bussId: state.task.bussId }, sorter: {} };
+        try {
+          const [mainEnvelope, detailEnvelope] = await Promise.all([
+            api("/brand/content/public/pageByQuery", { method: "POST", body }),
+            api("/brand/content/publicDetails/pageByQuery", { method: "POST", body })
+          ]);
+          const mainList = mainEnvelope.resultBody?.list || [];
+          state.mainTask = mainList[0] || null;
+          state.details = (detailEnvelope.resultBody?.list || []).map(normalizeDetail);
+          renderTask();
+          if (showToast) toast("发布状态已刷新", "success");
+
+          const enoughDetails = state.details.length >= state.task.accountIds.length;
+          const allTerminal = enoughDetails && state.details.every((detail) => TERMINAL_STATUSES.has(detail.status));
+          if (allTerminal) {
+            stopResultPolling();
+            const allVerified = state.details.every(hasPublishProof);
+            $("#pollState").textContent = `自动回查完成 · ${new Date().toLocaleTimeString()}`;
+            $("#resultPanelStatus").textContent = allVerified ? "全部发布已验证" : "任务结束，存在失败或缺少凭证";
+            toast(allVerified ? "全部发布已取得平台凭证" : "发布任务已结束，请检查明细", allVerified ? "success" : "error");
+          }
+        } catch (error) {
+          $("#pollState").textContent = `回查失败：${error.message}`;
+          if (showToast) toast(error.message || "回查失败", "error");
+        }
+      }
+
+      function startResultPolling() {
+        stopResultPolling();
+        state.resultPoll = { deadline: Date.now() + 10 * 60 * 1000, timer: null, inFlight: false };
+        $("#refreshResultButton").disabled = false;
+        $("#stopResultButton").disabled = false;
+        scheduleResultPoll(100);
+      }
+
+      function scheduleResultPoll(delay = 5000) {
+        if (!state.resultPoll) return;
+        clearTimeout(state.resultPoll.timer);
+        state.resultPoll.timer = window.setTimeout(runResultPoll, delay);
+      }
+
+      async function runResultPoll() {
+        const poll = state.resultPoll;
+        if (!poll || poll.inFlight) return;
+        if (Date.now() >= poll.deadline) {
+          $("#pollState").textContent = "自动回查已达到 10 分钟，可手动刷新";
+          stopResultPolling();
+          return;
+        }
+        poll.inFlight = true;
+        $("#pollState").textContent = `自动回查中 · ${new Date().toLocaleTimeString()}`;
+        await refreshResults(false);
+        if (state.resultPoll === poll) {
+          poll.inFlight = false;
+          scheduleResultPoll(5000);
+        }
+      }
+
+      function stopResultPolling() {
+        if (state.resultPoll?.timer) clearTimeout(state.resultPoll.timer);
+        state.resultPoll = null;
+        $("#stopResultButton").disabled = true;
+        $("#refreshResultButton").disabled = !state.task;
+      }
+
+      function renderTask() {
+        const task = state.task;
+        $("#taskBussId").textContent = task?.bussId || "-";
+        const mainStatus = Number(pick(state.mainTask, "status") ?? -1);
+        $("#mainTaskState").textContent = mainStatus >= 0 ? (STATUS_META[mainStatus]?.[0] || `状态 ${mainStatus}`) : "等待记录";
+        $("#detailTaskState").textContent = task ? `${state.details.length} / ${task.accountIds.length}` : "-";
+        const proofCount = state.details.filter(hasPublishProof).length;
+        $("#proofTaskState").textContent = task ? `${proofCount} / ${task.accountIds.length}` : "-";
+        $("#refreshResultButton").disabled = !task;
+        $("#resultPanelStatus").textContent = task ? `业务 ID ${task.bussId}` : "等待任务";
+        const body = $("#resultTableBody");
+        if (!state.details.length) {
+          body.innerHTML = `<tr><td colspan="6">${task ? "等待发布明细..." : "暂无发布任务"}</td></tr>`;
+        } else {
+          body.innerHTML = state.details.map((detail) => {
+            const meta = STATUS_META[detail.status] || [`状态 ${detail.status}`, "status-wait"];
+            const proofUrl = safeExternalUrl(detail.contentUrl);
+            const proof = proofUrl || detail.platformContentId;
+            let actions = "";
+            if (detail.status === 301) actions = `<button class="mini-button" type="button" data-result-relogin="${escapeHtml(detail.accountId)}" data-platform="${escapeHtml(detail.platformType)}">重新登录</button><button class="mini-button" type="button" data-retry-detail="${escapeHtml(detail.id)}">重试</button>`;
+            if (detail.status === 3) actions = `<button class="mini-button" type="button" data-retry-detail="${escapeHtml(detail.id)}">重试</button>`;
+            if (detail.status === 302 && detail.platformType === "DY") {
+              const verifyData = state.publishVerify[detail.id];
+              actions = verifyData
+                ? `<div class="publish-verify"><input data-publish-code="${escapeHtml(detail.id)}" inputmode="numeric" placeholder="验证码"><button class="mini-button primary" type="button" data-verify-publish="${escapeHtml(detail.id)}">校验</button></div>`
+                : `<button class="mini-button" type="button" data-send-publish-code="${escapeHtml(detail.id)}">发送验证码</button>`;
+            }
+            return `<tr>
+              <td>${escapeHtml(detail.userName || detail.accountId || "-")}</td>
+              <td><span class="tag ${escapeHtml(detail.platformType)}">${escapeHtml(PLATFORM_CONFIG[detail.platformType]?.name || detail.platformType)}</span></td>
+              <td><span class="status-badge ${meta[1]}">${escapeHtml(meta[0])}</span>${detail.status === 2 && !proof ? '<div class="field-hint">缺少平台凭证</div>' : ""}</td>
+              <td>${escapeHtml(detail.submitRes || "-")}</td>
+              <td>${proof ? (proofUrl ? `<a href="${escapeHtml(proofUrl)}" target="_blank" rel="noreferrer">${escapeHtml(detail.platformContentId || "打开内容")}</a>` : escapeHtml(detail.platformContentId)) : "-"}</td>
+              <td><div class="detail-actions">${actions || "-"}</div></td>
+            </tr>`;
+          }).join("");
+        }
+        renderSteps();
+      }
+
+      async function retryDetail(detailId) {
+        const detail = state.details.find((item) => item.id === detailId);
+        if (!detail) return;
+        const confirmed = await requestRealPublishConfirmation([
+          ["操作", "重新发布单条明细"],
+          ["平台", PLATFORM_CONFIG[detail.platformType]?.name || detail.platformType],
+          ["账号", detail.userName || detail.accountId],
+          ["明细 ID", detail.id]
+        ]);
+        if (!confirmed) return;
+        try {
+          await api("/brand/content/public/publicByDetailId", { method: "POST", body: { detailId } });
+          toast("明细已重新提交", "success");
+          startResultPolling();
+        } catch (error) { toast(error.message, "error"); }
+      }
+
+      async function sendPublishCode(detailId) {
+        try {
+          const envelope = await api("/brand/account/douyin/publicSendVerifyCode", { method: "POST", body: { detailId } });
+          state.publishVerify[detailId] = envelope.resultBody || {};
+          renderTask();
+          toast("发布验证码已发送", "success");
+        } catch (error) { toast(error.message, "error"); }
+      }
+
+      async function verifyPublishCode(detailId) {
+        const input = document.querySelector(`[data-publish-code="${CSS.escape(detailId)}"]`);
+        const code = input?.value.trim();
+        if (!code) return toast("请输入发布验证码", "error");
+        try {
+          await api("/brand/account/douyin/publicVerifyCode", { method: "POST", body: { ...state.publishVerify[detailId], detailId, code } });
+          delete state.publishVerify[detailId];
+          toast("发布验证码校验成功", "success");
+          startResultPolling();
+        } catch (error) { toast(error.message, "error"); }
+      }
+
+      function reloginFromResult(accountId, platform) {
+        state.activePlatform = platform;
+        setStep(2);
+        renderQrWorkspace();
+        $("#reloginAccount").value = accountId;
+        generateQr(accountId);
+      }
+
+      function bindEvents() {
+        $("#baseUrl").value = state.baseUrl;
+        $("#baseUrl").addEventListener("change", (event) => {
+          const value = normalizeBaseUrl(event.target.value);
+          if (!/^https?:\/\//i.test(value)) return toast("后端地址必须以 http:// 或 https:// 开头", "error");
+          state.baseUrl = value;
+          event.target.value = value;
+          sessionStorage.setItem("fxy.baseUrl", value);
+          $("#serverDot").classList.remove("online");
+        });
+        $("#loginForm").addEventListener("submit", login);
+        $("#logoutButton").addEventListener("click", logout);
+        $("#clearLogsButton").addEventListener("click", () => { state.logs = []; renderLogs(); });
+        $$(".step-button").forEach((button) => button.addEventListener("click", () => setStep(button.dataset.step)));
+        $$("#platformSegments button").forEach((button) => button.addEventListener("click", () => selectPlatform(button.dataset.platform)));
+        $("#generateQrButton").addEventListener("click", () => generateQr());
+        $("#stopQrButton").addEventListener("click", () => { stopQrPolling(); renderQrWorkspace(); });
+        $("#sendDyLoginCode").addEventListener("click", sendDyLoginCode);
+        $("#verifyDyLoginCode").addEventListener("click", verifyDyLoginCode);
+        $("#startXhsCaptcha").addEventListener("click", startXhsCaptcha);
+        $("#refreshAccountsButton").addEventListener("click", () => refreshAccounts(true));
+        $("#toPublishButton").addEventListener("click", () => setStep(4));
+        $("#accountTableBody").addEventListener("change", (event) => {
+          const accountId = event.target.dataset.accountSelect;
+          if (accountId) toggleAccount(accountId, event.target.checked);
+        });
+        $("#accountTableBody").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-account-relogin]");
+          if (!button) return;
+          state.activePlatform = button.dataset.platform;
+          setStep(2);
+          renderQrWorkspace();
+          $("#reloginAccount").value = button.dataset.accountRelogin;
+        });
+        $$("#mediaSegments button").forEach((button) => button.addEventListener("click", () => setMediaMode(button.dataset.media)));
+        $("#mediaFiles").addEventListener("change", (event) => handleFiles(event.target.files));
+        $("#uploadList").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-remove-upload]");
+          if (!button) return;
+          state.uploads[state.mediaMode].splice(Number(button.dataset.removeUpload), 1);
+          renderUploads();
+        });
+        $("#addTopicButton").addEventListener("click", addTopic);
+        $("#topicName").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addTopic(); } });
+        $("#topicTags").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-remove-topic]");
+          if (!button) return;
+          state.topics.splice(Number(button.dataset.removeTopic), 1);
+          renderTopics();
+        });
+        $("#publishTiming").addEventListener("change", (event) => {
+          $("#scheduleField").classList.toggle("hidden", event.target.value !== "scheduled");
+          updateScheduleBounds();
+        });
+        $("#submitPublishButton").addEventListener("click", submitPublish);
+        $("#realPublishCheck").addEventListener("change", (event) => { $("#acceptConfirmButton").disabled = !event.target.checked; });
+        $("#refreshResultButton").addEventListener("click", () => refreshResults(true));
+        $("#stopResultButton").addEventListener("click", () => { stopResultPolling(); $("#pollState").textContent = "已停止自动回查"; });
+        $("#resultTableBody").addEventListener("click", (event) => {
+          const retry = event.target.closest("[data-retry-detail]");
+          const relogin = event.target.closest("[data-result-relogin]");
+          const sendCode = event.target.closest("[data-send-publish-code]");
+          const verifyCode = event.target.closest("[data-verify-publish]");
+          if (retry) retryDetail(retry.dataset.retryDetail);
+          if (relogin) reloginFromResult(relogin.dataset.resultRelogin, relogin.dataset.platform);
+          if (sendCode) sendPublishCode(sendCode.dataset.sendPublishCode);
+          if (verifyCode) verifyPublishCode(verifyCode.dataset.verifyPublish);
+        });
+        window.setInterval(updateQrCountdown, 1000);
+      }
+
+      function init() {
+        bindEvents();
+        renderSession();
+        renderQrWorkspace();
+        renderAccounts();
+        renderUploads();
+        renderTopics();
+        renderPublishTargets();
+        renderTask();
+        updateScheduleBounds();
+        restoreSession();
+      }
+
+      window.__fxyPublishFlow = { state, refreshAccounts, refreshResults, setStep };
+      init();
+    })();
+  </script>
+</body>
+</html>

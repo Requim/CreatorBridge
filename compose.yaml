@@ -1,0 +1,80 @@
+services:
+  mcp:
+    build: .
+    environment:
+      CREATORBRIDGE_SECRET_KEY: ${CREATORBRIDGE_SECRET_KEY:?Set CREATORBRIDGE_SECRET_KEY in .env}
+      CREATORBRIDGE_HTTP_TOKEN: ${CREATORBRIDGE_HTTP_TOKEN:-}
+      CREATORBRIDGE_TRUSTED_PROXY_IPS: ${CREATORBRIDGE_TRUSTED_PROXY_IPS:-}
+      CREATORBRIDGE_HOST: 0.0.0.0
+      CREATORBRIDGE_PORT: 8080
+      CREATORBRIDGE_DATABASE: /data/fuxiaoyi.sqlite3
+      CREATORBRIDGE_DOUYIN_URL: http://douyin:8009
+      CREATORBRIDGE_XHS_URL: http://xhs:8010
+      CREATORBRIDGE_DOUYIN_PASSWORD: ${PLATFORM_API_PASSWORD:?Set PLATFORM_API_PASSWORD in .env}
+      CREATORBRIDGE_XHS_PASSWORD: ${PLATFORM_API_PASSWORD:?Set PLATFORM_API_PASSWORD in .env}
+      CREATORBRIDGE_ALLOWED_HOSTS: '["127.0.0.1:*","localhost:*","mcp:*"]'
+      CREATORBRIDGE_ALLOWED_ORIGINS: '["http://127.0.0.1:*","http://localhost:*"]'
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - mcp-data:/data
+    depends_on:
+      douyin:
+        condition: service_healthy
+      xhs:
+        condition: service_healthy
+    restart: unless-stopped
+  douyin:
+    build: ../MoreCreator_by_douyin_v260418
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8009
+      API_PWD: ${PLATFORM_API_PASSWORD:?Set PLATFORM_API_PASSWORD in .env}
+      PWD_NAME: pwd
+      REDIS_HOST: redis
+      UPLOAD_PATH: /app/uploads
+    expose: ["8009"]
+    volumes:
+      - douyin-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8009/openapi.json', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+  xhs:
+    build: ../MoreCreator_By_xhs
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8010
+      API_PWD: ${PLATFORM_API_PASSWORD:?Set PLATFORM_API_PASSWORD in .env}
+      PWD_NAME: pwd
+      UPLOAD_PATH: /app/uploads
+    expose: ["8010"]
+    volumes:
+      - xhs-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  mcp-data:
+  douyin-uploads:
+  xhs-uploads:
+  redis-data:

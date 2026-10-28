@@ -1,0 +1,72 @@
+spring:
+  mvc:
+    throw-exception-if-no-handler-found: true # 开启404异常抛出
+  application:
+    name: newec
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://120.46.150.64:6033/new_ec?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: new_ec
+    password: zamhi9-xeghac-qibdIj
+  # Redis配置
+  data:
+    redis:
+      host: 1.92.124.162
+      port: 33796
+      username: default
+      password: xmGF457BMC55ssfPeGfh12Gtuo
+      database: 2
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+server:
+  port: 8080
+#  servlet:
+#    context-path:
+jwt:
+  secret: demo-secret-key-20260107-abcdefghijklmnopqrstuvwx # 生产环境请替换为复杂密钥
+  expiration: 86400000 # Token有效期24小时（毫秒）
+  renew-threshold: 600000 # Token剩余有效期小于该值时自动续期，默认10分钟（毫秒）
+#三方接口配置
+moreapi:
+  #快手创作者
+  base-ks-creator-url: http://fxiaoyivedeo.cqxy-ai.com/morecreator
+  #base-ks-creator-url: http://192.168.6.102:8002
+  #抖音创作者
+  #base-dy-creator-url: http://119.3.224.194:8009
+  #base-dy-creator-url: http://api2.ivreal.com:8888/ls_dy
+  base-dy-url: http://fxiaoyivedeo.cqxy-ai.com/morecreator
+  #base-dy-creator-url: http://192.168.6.102:8009
+  #小红书
+  base-xhs-url: http://fxiaoyivedeo.cqxy-ai.com/morecreator
+  #小红书创作者
+  base-xhs-creator-url: http://fxiaoyivedeo.cqxy-ai.com/morecreator
+  #关键词提取
+  #base-own-url: http://192.168.6.119:8001
+  base-own-url: https://ykb.cqxy-ai.com:15678/webhook
+
+#华为云OBS配置
+hwyun:
+  obs:
+    # obs访问域名
+    endpoint: obs.cn-north-4.myhuaweicloud.com
+    accessKeyId: XZLEGLK1LS8XZ7LPZSWJ
+    # 访问身份验证中用到用户标识
+    accessKeySecret: kzcvhMWjUhZ9jVA8ELPTtIhHUaeuyoUFEzfwNLju
+    # obs的存储桶
+    bucketName: fuxiaoyi-test
+
+proxyip:
+  fixed: http://15683317936:LxSSVQ2C@t77.juliangip.cc:44407
+  account: tgkivdv6fuub
+  pwd: jpevjy228w79
+
+system:
+  autoLoginRedirectUrl: http://fxiaoyi.cqxy-ai.com/account-management/index
+  geoAutoLoginRedirectUrl: http://fxiaoyigeotest.cqxy-ai.com/

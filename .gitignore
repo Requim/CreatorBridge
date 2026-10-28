@@ -1,0 +1,63 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+/logs/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/out/
+
+### Local tooling and generated artifacts ###
+/.codegraph/
+/.playwright-cli/
+/output/
+/.claude/settings.json
+*.class
+__pycache__/
+*.pyc
+
+# Python MCP runtime and private task evidence
+.venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.local/
+work/evidence/
+work/state-proposal.json
+work/task-evaluations/
+.superpowers/
+# Local operator scripts, review handoffs and transient progress proposals.
+work/*.py
+work/briefs/
+work/task-progress/.*.lock
+work/task-progress/*proposal.json
