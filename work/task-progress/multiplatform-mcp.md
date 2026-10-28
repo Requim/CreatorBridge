@@ -1,8 +1,8 @@
 # 小红书 FastAPI 与 Fuxiaoyi MCP 重构整合
 
 - 任务标识：`multiplatform-mcp`
-- 修订版本：`14`
-- 最近更新：`2026-10-28T08:32:01.184738+00:00`
+- 修订版本：`16`
+- 最近更新：`2026-10-28T08:54:40.167206+00:00`
 - 目标：在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。
 
 ## 当前状态
@@ -37,13 +37,14 @@
 - `AC-10`：经认证的用户身份贯穿账号、素材、登录会话、任务与后台执行；两用户越权测试通过。
 - `AC-11`：管理网页完成用户登录及主要管理流程，与 MCP 共用应用服务；真实浏览器和协议验收有证据。
 - `AC-12`：修复小红书发布结果识别并以只读证据核对历史未知任务，不重复发布
+- `AC-13`：清理当前三个仓库中旧Java/Maven、旧后台工具和确认无用的代码/配置，明确管理页源码位置；保留现有应用、接口、账号和数据，通过回归与打包核验。
 
 ## 交付单元
 
 | 单元 | 必需 | 状态 | 依赖 | 产物 | 验收 |
 | --- | --- | --- | --- | --- | --- |
 | `U-1` 仓库拉取与源码能力基线 | 是 | 已完成 | 无 | Fuxiaoyi_Back/work/evidence/repository-baseline.json | AC-1=通过 |
-| `U-2` 整合架构与实施契约 | 是 | 已完成 | U-1 | Fuxiaoyi_Back/docs/architecture/three-service-integration.md, Fuxiaoyi_Back/docs/superpowers/plans/2026-10-28-mcp-integration.md, Fuxiaoyi_Back/docs/architecture/platform-contracts.md | AC-6=通过 |
+| `U-2` 整合架构与实施契约 | 是 | 已完成 | U-1 | Fuxiaoyi_Back/docs/architecture/three-service-integration.md, Fuxiaoyi_Back/docs/architecture/platform-contracts.md | AC-6=通过 |
 | `U-3` 小红书 18 接口 FastAPI 解耦 | 是 | 已完成 | U-2 | MoreCreator_By_xhs/applications/src/xhs/models.py, MoreCreator_By_xhs/applications/src/xhs/service.py, Fuxiaoyi_Back/work/evidence/xhs-implementation-report.md | AC-2=通过 |
 | `U-4` 新 MCP 协议及传输层 | 是 | 已完成 | U-2 | Fuxiaoyi_Back/src/creatorbridge/server.py, Fuxiaoyi_Back/tests/test_mcp.py, Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md, Fuxiaoyi_Back/src/creatorbridge/protocol.py | AC-3=通过 |
 | `U-5` MCP 应用服务与持久化编排 | 是 | 已完成 | U-2 | Fuxiaoyi_Back/src/creatorbridge/service.py, Fuxiaoyi_Back/src/creatorbridge/storage.py, Fuxiaoyi_Back/tests/test_service.py, Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md, Fuxiaoyi_Back/src/creatorbridge/login.py, Fuxiaoyi_Back/tests/test_review_regressions.py | AC-4=通过 |
@@ -54,6 +55,7 @@
 | `U-10` 同实例用户隔离 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/src/creatorbridge/identity.py, Fuxiaoyi_Back/src/creatorbridge/storage.py, Fuxiaoyi_Back/tests/test_multiuser_mcp.py, Fuxiaoyi_Back/work/evidence/creatorbridge-review.md, Fuxiaoyi_Back/work/evidence/creatorbridge-migration.json | AC-10=通过 |
 | `U-11` 管理网页与共享权限验收 | 是 | 已完成 | U-10 | Fuxiaoyi_Back/src/creatorbridge/web.py, Fuxiaoyi_Back/src/creatorbridge/static/app.js, Fuxiaoyi_Back/work/evidence/creatorbridge-dashboard.png, Fuxiaoyi_Back/work/evidence/creatorbridge-user.png, Fuxiaoyi_Back/work/evidence/creatorbridge-live.json, Fuxiaoyi_Back/work/evidence/creatorbridge-checks.json | AC-11=通过 |
 | `U-12` 小红书发布结果识别与历史任务核对 | 是 | 已完成 | 无 | Fuxiaoyi_Back/src/creatorbridge/platforms.py, Fuxiaoyi_Back/tests/conftest.py, Fuxiaoyi_Back/tests/test_platforms.py, Fuxiaoyi_Back/tests/test_review_regressions.py, Fuxiaoyi_Back/tests/test_mcp.py, Fuxiaoyi_Back/tests/test_web.py, Fuxiaoyi_Back/work/evidence/xhs-publish-result-fix.json | AC-12=通过 |
+| `U-13` 删除旧Java及全项目冗余代码 | 是 | 已完成 | 无 | Fuxiaoyi_Back/README.md, Fuxiaoyi_Back/.gitignore, Fuxiaoyi_Back/docs/architecture/three-service-integration.md, Fuxiaoyi_Back/docs/architecture/platform-contracts.md, Fuxiaoyi_Back/docs/testing.md, Fuxiaoyi_Back/work/evidence/cleanup-baseline.json, Fuxiaoyi_Back/work/evidence/cleanup-checks.json, Fuxiaoyi_Back/work/evidence/cleanup-package-checks.json, Fuxiaoyi_Back/work/evidence/cleanup-live-checks.json, MoreCreator_By_xhs/Dockerfile, MoreCreator_By_xhs/.dockerignore, MoreCreator_By_xhs/README.md, MoreCreator_By_xhs/applications/src/xhs/client/sign.py, MoreCreator_By_xhs/tests/test_contract.py, MoreCreator_by_douyin_v260418/Dockerfile, MoreCreator_by_douyin_v260418/README.md, MoreCreator_by_douyin_v260418/applications/src/douyin/core/common.py, MoreCreator_by_douyin_v260418/applications/src/douyin/core/bd.py, MoreCreator_by_douyin_v260418/libs/redis_client.py | AC-13=通过 |
 
 ## 阻塞与未决事项
 
@@ -76,6 +78,8 @@
 - `2026-10-28T08:18:09.463110+00:00` 用户明确要求将三个服务的修改提交并推送，授权覆盖此前不提交/推送的约束。：本轮用户原文：将这几个服务的修改提交并推送。沿用现有 codex 开发分支，排除私密配置、账号数据库、临时脚本和进度提案，不修改远程默认分支。
 - `2026-10-28T08:24:35.651050+00:00` 收到真实发布结果显示异常，新增U-12；历史发布结果未知时只查询，禁止重发。：用户确认App已能看到，但管理网页任务状态为unknown；该链路以前未真实发布验收。
 - `2026-10-28T08:32:01.184738+00:00` 用户确认历史笔记已删除，因此保留原始unknown任务；修复未来发布响应解析，不重发、不伪造历史成功。：只读笔记列表未找到目标且用户已删除；原始响应已丢失，真实发布回归不可据模拟验证冒称。
+- `2026-10-28T08:43:23.215576+00:00` 用户明确要求移除旧Java和全项目冗余；覆盖同级三个仓库。删除范围以无运行/测试/部署引用为证据，不删除真实数据或仍有用途的签名、任务存储、接口。：当前服务为Python MCP/FastAPI，旧Java/Maven和旧后台辅助工具已不参与构建运行；历史原文保留在Git提交中。已有提交推送授权继续有效。
+- `2026-10-28T08:54:40.167206+00:00` 旧Java与两份过时实施计划从当前树移除，原始内容可从基线提交8281257及更早Git历史恢复；当前架构文档和本记录保留。：用户明确要求清理整个项目；已核对删除项无当前运行依赖。保留同级目录、实际数据/密钥、迁移逻辑、仍在使用的签名与任务存储。
 
 ## 外部操作账目
 
@@ -132,6 +136,10 @@
     {
       "description": "修复小红书发布结果识别并以只读证据核对历史未知任务，不重复发布",
       "id": "AC-12"
+    },
+    {
+      "description": "清理当前三个仓库中旧Java/Maven、旧后台工具和确认无用的代码/配置，明确管理页源码位置；保留现有应用、接口、账号和数据，通过回归与打包核验。",
+      "id": "AC-13"
     }
   ],
   "baseline_inputs": [
@@ -260,13 +268,30 @@
       "reason": "只读笔记列表未找到目标且用户已删除；原始响应已丢失，真实发布回归不可据模拟验证冒称。",
       "summary": "用户确认历史笔记已删除，因此保留原始unknown任务；修复未来发布响应解析，不重发、不伪造历史成功。",
       "timestamp": "2026-10-28T08:32:01.184738+00:00"
+    },
+    {
+      "affected_units": [
+        "U-13"
+      ],
+      "reason": "当前服务为Python MCP/FastAPI，旧Java/Maven和旧后台辅助工具已不参与构建运行；历史原文保留在Git提交中。已有提交推送授权继续有效。",
+      "summary": "用户明确要求移除旧Java和全项目冗余；覆盖同级三个仓库。删除范围以无运行/测试/部署引用为证据，不删除真实数据或仍有用途的签名、任务存储、接口。",
+      "timestamp": "2026-10-28T08:43:23.215576+00:00"
+    },
+    {
+      "affected_units": [
+        "U-2",
+        "U-13"
+      ],
+      "reason": "用户明确要求清理整个项目；已核对删除项无当前运行依赖。保留同级目录、实际数据/密钥、迁移逻辑、仍在使用的签名与任务存储。",
+      "summary": "旧Java与两份过时实施计划从当前树移除，原始内容可从基线提交8281257及更早Git历史恢复；当前架构文档和本记录保留。",
+      "timestamp": "2026-10-28T08:54:40.167206+00:00"
     }
   ],
   "goal": "在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。",
   "next_steps": [],
   "operations": [],
   "overall_status": "completed",
-  "revision": 14,
+  "revision": 16,
   "schema_version": 1,
   "task_id": "multiplatform-mcp",
   "title": "小红书 FastAPI 与 Fuxiaoyi MCP 重构整合",
@@ -311,17 +336,12 @@
       "artifacts": [
         {
           "path": "Fuxiaoyi_Back/docs/architecture/three-service-integration.md",
-          "sha256": "fa9e2346eebecd9af2c71c1b0957fca062463af2f04de2d794e9179451dc8871",
+          "sha256": "7f5cda8a7d034fd6358c9decc91ccf61723107f60fcc5919650cb8f5545ff2fb",
           "summary": "用户选择后的三服务架构"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/superpowers/plans/2026-10-28-mcp-integration.md",
-          "sha256": "2dc9fc5767086c0af553bb21a2b4b21230ec90342250ee10859939a9af6a60eb",
-          "summary": "静态实施说明与接口/验证合同"
-        },
-        {
           "path": "Fuxiaoyi_Back/docs/architecture/platform-contracts.md",
-          "sha256": "98b08557bc56d47b7002a10f1c2d0f613a9198c68fa0486600bb7d03af6e2d7d",
+          "sha256": "ae803d6322b7c718c5d329df31448ea033a16f9df9c16b1082e6cea5fa6937b4",
           "summary": "Exact fixed platform routes, field mapping and result contract"
         }
       ],
@@ -484,7 +504,7 @@
       "artifacts": [
         {
           "path": "Fuxiaoyi_Back/README.md",
-          "sha256": "ba9d653492a25fa308cf452a5f05f7b45fced2457606108d4672df47d9adf1a3",
+          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
           "summary": "Run instructions and actual limits"
         },
         {
@@ -504,7 +524,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/docs/testing.md",
-          "sha256": "eb154b5c8b2a5d28d7c278293babf17423207305afcd6bc24cde92128f5c8103",
+          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
           "summary": "Actual validation results and unverified live/Docker scope"
         },
         {
@@ -604,7 +624,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/docs/testing.md",
-          "sha256": "eb154b5c8b2a5d28d7c278293babf17423207305afcd6bc24cde92128f5c8103",
+          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
           "summary": "Real login acceptance and remaining unverified writes"
         }
       ],
@@ -643,7 +663,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/README.md",
-          "sha256": "ba9d653492a25fa308cf452a5f05f7b45fced2457606108d4672df47d9adf1a3",
+          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
           "summary": "Bootstrap, management and MCP instructions"
         }
       ],
@@ -741,7 +761,7 @@
         },
         {
           "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-live.json",
-          "sha256": "c267fb1ad4abe089be7ad4faf5709ebe05492941e77dee70008603c92c3dd717",
+          "sha256": "5e632d24292ac4d1bc0e940a0743190d9f039ba3a091e8d742ec843c5f4e1cdf",
           "summary": "Real account refresh, web isolation and restart"
         },
         {
@@ -814,8 +834,126 @@
       "required": true,
       "status": "completed",
       "title": "小红书发布结果识别与历史任务核对"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-13",
+          "evidence": [
+            "CreatorBridge 124、抖音99、小红书173项通过，无skip。删除1项重复源码文本断言，保留实际运行验证。",
+            "三仓库Ruff及依赖兼容通过；CreatorBridge/小红书完整format通过；抖音保留历史CRLF并通过相应diff检查。",
+            "wheel/sdist构建，19个运行源码/资源逐字节匹配；隔离wheel的网页、JS/CSS、登录、匿名拒绝通过。包内无旧Java或私密运行数据。",
+            "独立评审无阻塞：临时Docker复制范围内小红书23/抖音19条路由及签名资源完整；未运行真实Docker构建。",
+            "本机三个服务重启，官方MCP SDK刷新抖音、小红书账号成功；users=2/accounts=2/materials=2/tasks=1/jobs=1不变；没有真实发布。"
+          ],
+          "status": "passed",
+          "summary": "移除215个冗余跟踪文件（含184个Java）、无调用代码和重复旧文档，明确管理页位置；三个服务完整回归396项、打包、重启后真实只读账号刷新及数据数量核对通过。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "Fuxiaoyi_Back/README.md",
+          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/.gitignore",
+          "sha256": "61a9bbeb057d45928ad689a5ee618a9a5a8d8871ea436ddf888b7e913f63161e",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/docs/architecture/three-service-integration.md",
+          "sha256": "7f5cda8a7d034fd6358c9decc91ccf61723107f60fcc5919650cb8f5545ff2fb",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/docs/architecture/platform-contracts.md",
+          "sha256": "ae803d6322b7c718c5d329df31448ea033a16f9df9c16b1082e6cea5fa6937b4",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/docs/testing.md",
+          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/work/evidence/cleanup-baseline.json",
+          "sha256": "3f3c896f81401d812f016ef42a491e5ec42650f7b567c9170a54db308e87727c",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/work/evidence/cleanup-checks.json",
+          "sha256": "36bd4f989e66e1897f3c60ba228b69806708aeb70ed9768fa866d7aba549aa9e",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/work/evidence/cleanup-package-checks.json",
+          "sha256": "63881abf923a748381e8af8cb2800d8f58a67feda6a8f73455a9e44347d8d849",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "Fuxiaoyi_Back/work/evidence/cleanup-live-checks.json",
+          "sha256": "b596834e0bba1df3619bc3b2edaf978481d08581740cf8667c3f795582caf465",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_By_xhs/Dockerfile",
+          "sha256": "ce5ed8f2536610b7e0bc3a10025a915e10d09d2bba72370c0b75803a701e068c",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_By_xhs/.dockerignore",
+          "sha256": "996dc390d715507107cf11577a03be0fe5f1431ec12caa567917d82ec67daae1",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_By_xhs/README.md",
+          "sha256": "522f68dce2c88d6e25d5a59f7200bedba7381f4ee6c3b0546b2fe2ffc9b0cf70",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_By_xhs/applications/src/xhs/client/sign.py",
+          "sha256": "401b867c34ee34d178d60acc841ff8a8884dca500343b7deabec223f2d2a5e24",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_By_xhs/tests/test_contract.py",
+          "sha256": "e1af089ed832954cefad8802a88de689a78b86899a9ba4e087be1607431bceb2",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_by_douyin_v260418/Dockerfile",
+          "sha256": "6377bab9dbb3c7d12ab5bef51445a0a9193984506ec0b809b9bd1b2844e3a843",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_by_douyin_v260418/README.md",
+          "sha256": "737ea0f28a3e156fe2ead1310e263b0483a758e1410f6175f8fcc8b22db88ba2",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_by_douyin_v260418/applications/src/douyin/core/common.py",
+          "sha256": "5fa4547f2c1a15dcba61da1d9c7f3572c518ae650f3979626f1325c89cc7ffdb",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_by_douyin_v260418/applications/src/douyin/core/bd.py",
+          "sha256": "fd21e3a8b4198f63394ec4dda85bc9466f6da18ed4477855c124bc68343e3630",
+          "summary": "当前运行源码、清理说明及回归证据"
+        },
+        {
+          "path": "MoreCreator_by_douyin_v260418/libs/redis_client.py",
+          "sha256": "2106a813a4e24bc51cbb2ad1391d48b6cb4d2b56f4522fa67d02f1fb40fdbf86",
+          "summary": "当前运行源码、清理说明及回归证据"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-13",
+      "required": true,
+      "status": "completed",
+      "title": "删除旧Java及全项目冗余代码"
     }
   ],
-  "updated_at": "2026-10-28T08:32:01.184738+00:00"
+  "updated_at": "2026-10-28T08:54:40.167206+00:00"
 }
 ```

@@ -55,7 +55,7 @@ class Operations:
     async def create_image_note(self, model, files):
         assert model.desc == "Body with spaces"
         assert model.images == ["https://media.example/photo.jpg"]
-        return {"success": True, "code": 0, "data": {"id": "contract-xhs-note"}}
+        return {"result": 0, "data": {"id": "contract-xhs-note"}}
 
     async def create_vod(self, model, uploads):
         assert model.video == "https://media.example/video.mp4"
@@ -65,7 +65,7 @@ class Operations:
     async def create_vod_note(self, model, files):
         assert model.video == ["https://media.example/video.mp4"]
         assert model.cover == ["https://media.example/photo.jpg"]
-        return {"success": True, "code": 0, "data": {"id": "contract-xhs-video"}}
+        return {"result": 0, "data": {"id": "contract-xhs-video"}}
 
 
 settings = Settings(_env_file=None, api_pwd="contract-api-password")

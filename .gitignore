@@ -1,49 +1,20 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-/logs/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
+# Editor and local tooling
 .idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
 .vscode/
-/out/
-
-### Local tooling and generated artifacts ###
 /.codegraph/
 /.playwright-cli/
 /output/
 /.claude/settings.json
-*.class
-__pycache__/
-*.pyc
 
-# Python MCP runtime and private task evidence
+# Python build and runtime
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.log
+logs/
+
+# Private runtime and task evidence
 .venv/
 .env
 .env.*

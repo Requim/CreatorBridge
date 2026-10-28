@@ -117,6 +117,22 @@ uv pip check --python .venv\Scripts\python.exe
 
 [测试说明](docs/testing.md) 区分真实协议／本地 HTTP、平台替身和未完成的真实平台验收。没有以真实账号发布、点赞、评论或关注。
 
+管理页面与后端位于同一仓库，无需单独启动前端项目：
+
+```text
+src/creatorbridge/
+├── static/
+│   ├── index.html    # 管理页面结构
+│   ├── app.js        # 登录、账号、素材、发布任务及用户管理
+│   └── style.css     # 页面样式
+├── web.py            # 网页 HTTP API、会话和参数校验
+├── service.py        # 网页与 MCP 共用的应用服务
+├── identity.py       # 身份及权限
+└── storage.py        # 按用户隔离的 SQLite 存储
+```
+
+素材库当前登记 HTTP(S) 文件链接，数据库保存名称、类型和 URL；发布时由平台服务下载并上传。页面尚未提供本地文件上传，也没有配置对象存储。
+
 | 模块（`src/creatorbridge/`） | 职责 |
 | --- | --- |
 | `server.py`、`cli.py` | MCP schema、工具、传输、认证与生命周期 |
@@ -126,4 +142,4 @@ uv pip check --python .venv\Scripts\python.exe
 | `platforms.py` | 固定平台接口及响应适配，无通用 HTTP 代理工具 |
 | `storage.py`、`runtime.py` | SQLite、加密、幂等任务、单实例锁 |
 
-旧 Java 文件仅保留作流程对照，不参与新服务的启动、构建、依赖或测试；Docker 仅复制新 Python 包。新服务不读取旧 Java 的数据库、Redis、OBS、JWT 配置，不迁移旧后台历史数据、设备、快手或营销功能。
+当前仓库只维护 Python 服务、管理页面、测试和部署配置。旧 Java/Maven、旧后台工具及验证页面已删除；历史实现可在 Git 历史中查询。后续按全新环境独立部署，不复用旧 MySQL、Redis 或 OBS。三服务 Compose 中的 Redis 是为抖音上传任务新建的独立实例。

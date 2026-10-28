@@ -1,6 +1,6 @@
-# 三个平台服务的整合设计
+# 三服务整合架构
 
-用户已选择：舍弃旧 Java 运行架构，只提取必要业务流程，以 Python 重写 CreatorBridge MCP 服务；小红书沿用已验收的抖音 FastAPI + Pydantic + 独立业务层模式。
+CreatorBridge 负责创作者工作台与 MCP 编排；抖音、小红书分别提供 FastAPI + Pydantic 接口和独立业务层。三个应用通过内部 HTTP 协作。
 
 ## 服务职责
 
@@ -18,11 +18,11 @@ flowchart TB
 
 新 MCP 实际调用的路径、字段及成功/未知判据见 [平台合同](platform-contracts.md)。
 
-CreatorBridge 不再运行旧 Spring Boot，不沿用旧数据库、Redis、OBS 或 JWT 的真实配置。原 Java 实现用于提取流程，旧设备、种草、营销和通用 CRUD 不自动变成 MCP 工具。新运行入口、依赖与测试完全属于 Python 项目。
+当前仓库只维护 Python 运行入口、管理页面、测试和部署配置。旧 Java/Maven 及其后台工具已从当前源码移除，历史实现可从 Git 历史查询。后续独立新建部署环境，不复用旧 MySQL、Redis 或 OBS；抖音异步上传需要的 Redis 在新 Compose 中单独创建。
 
 ## 接口与业务边界
 
-小红书保留现有 `/api/xhs/*` 的 18 条 POST 路径及 `code/msg/data` 响应，继续接收 JSON、表单、文件与 URL 素材。FastAPI 只负责输入和输出；Pydantic 模型、XhsService、协议客户端、文件存储和签名器均可在没有 Web 请求上下文时调用。优先提供本地 Node 签名器，保留可配置 HTTP 签名适配，不让业务依赖签名 Web 框架。
+小红书提供 `/api/xhs/*` 的 23 条 POST 路径及 `code/msg/data` 响应，接收 JSON、表单、文件与 URL 素材。FastAPI 只负责输入和输出；Pydantic 模型、XhsService、协议客户端、文件存储和签名器均可在没有 Web 请求上下文时调用。默认使用本地 Node 签名器，保留可配置 HTTP 签名适配。
 
 CreatorBridge 使用官方 Python MCP SDK，提供有明确参数模型的业务工具：查看平台能力、绑定及查询账号、两平台二维码登录、抖音短信及小红书二次扫码验证、登记及查询素材、按账号提交图文/视频发布任务、查询任务结果、搜索话题。工具直接调用应用服务，不用通用 HTTP 代理工具，也不把每个旧 Controller 自动暴露出去。
 
@@ -32,14 +32,7 @@ MCP 的账号输出不含 Cookie、验证令牌或加密后的秘密。Cookie �
 
 多用户提供的素材 URL 在两套平台下载层实行公网地址策略：所有 DNS 结果必须安全，连接固定已验证 IP，HTTPS 保留原 Host/SNI 和证书验证；逐次检查重定向，禁用环境代理，下载请求不携带平台 Cookie。内网、回环及链路本地素材地址不能使用。
 
-## 已核对的能力差异
-
-| 源码 | CreatorBridge 原配置引用 | 当前本地仓库覆盖 | 尚未包含 |
-| --- | --- | --- | --- |
-| 小红书 | 11 个不同路径 | 4 个：发布图文、发布视频、话题、笔记列表 | 7 个：`captcha_init`、`check_login`、`login_qr_code`、`me`、`me_v2`、`query_captcha`、`user_detail` |
-| 抖音 | 15 个不同路径 | 10 个：登录、短信验证、发布及部分创作者查询 | 5 个：`multiple_aweme_detail`、`user_data_by_short`、`user_data_by_uid`、`user_data_v4`、`user_post_v3` |
-
-以上表格是初始拉取基线，不等于最终覆盖率。真实验收阶段已补齐小红书 `login_qr_code`、`check_login`、`captcha_init`、`query_captcha`、`me_v2` 五条路径，当前小红书共 23 条 POST 路径。小红书 `creator_info` 的展示信息与身份字段不同，MCP 改用 `me_v2` 的稳定用户 ID；每个平台有独立适配器。原系统的快手、通用采集和旧设备管理不属于这三个仓库组成的首版运行能力。
+两个平台都有登录、账号、话题和图文/视频发布能力，具体路径见平台合同。小红书 `creator_info` 提供展示指标，MCP 使用 `me_v2` 查询稳定身份。快手、通用采集及旧设备管理不在当前服务范围内。
 
 ## 登录与发布流程
 
@@ -49,6 +42,8 @@ MCP 的账号输出不含 Cookie、验证令牌或加密后的秘密。Cookie �
 
 发布：登记 HTTP/HTTPS 素材 URL → 校验账号、内容和平台能力 → 按幂等键写入任务 → 后台执行对应平台发布 → 持久化结果 → 通过 MCP 查询。工具不传输大块二进制素材，不向客户端返回平台凭证。跨平台批量发布由同一任务编排层拆成账号任务，各子任务独立记录结果。
 
+管理页面在 `src/creatorbridge/static/`，通过同进程的 `web.py` 调用 Application。素材库仅登记链接，不保存原始文件；当前未接入本地文件上传或对象存储。
+
 SQLite 保存账号、素材、扫码会话、任务及幂等键。重启后可以继续未执行的排队任务；中途已开始发送的发布任务记为结果未知，不自动重发。网络超时与明确业务失败分开，防止重复发布。平台服务仍管理自己的临时素材和底层上传任务。
 
 ## 验证与部署
@@ -57,6 +52,4 @@ SQLite 保存账号、素材、扫码会话、任务及幂等键。重启后可�
 
 CreatorBridge 提供 Dockerfile、三服务 Compose、环境示例、stdio 和 HTTP 客户端配置。Compose 构建上下文按三个仓库在 `E:/Program` 同级布局配置。真实扫码、真实账号和发布验收须分别记录；已有抖音登录实测可作为原平台服务证据，不能替代新 MCP 的运行验证。
 
-## 方案取舍
-
-用户选择全新 Python MCP 后，原先“Java 内新增 MCP 入口”和“Python 代理旧 Java REST”两种方案不再实施。新方案统一运行语言、去掉旧 Java 的启动依赖；代价是新 MCP 仅承接上述经过明确选择的业务流程，旧管理后台的全部功能和历史数据不会自动迁移。
+当前仅承接上述创作者业务，旧后台历史数据和其他功能不自动迁移。SQLite 适用于当前单进程部署，多副本扩容需另行设计数据与任务协调。
