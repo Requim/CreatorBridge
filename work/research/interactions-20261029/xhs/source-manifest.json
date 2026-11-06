@@ -1,0 +1,56 @@
+[
+  {
+    "file": "../xhs-web-index.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/index.a9f61821.js",
+    "bytes": 2585275,
+    "sha256": "ff978ff31f0d4aa04ef3262c1d868a06b5bbf3bff920d5ab41d88b5d9a54bd15"
+  },
+  {
+    "file": "public-explore.html",
+    "url": "https://www.xiaohongshu.com/explore",
+    "bytes": 36738,
+    "sha256": "9d674dff1bd393787ccabf90c3084f023f748a2f86a972d11b9799a434de4834"
+  },
+  {
+    "file": "vendor-dynamic.6e584070.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/vendor-dynamic.6e584070.js",
+    "bytes": 1382483,
+    "sha256": "1618913b376b9ae9cfe7dc490baa4cf8cdb69c7116d758ced7ff33a29fac3516"
+  },
+  {
+    "file": "vendor.45ae203e.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/vendor.45ae203e.js",
+    "bytes": 1871789,
+    "sha256": "8d183b38ed00dbc1fecf9c8f50b33a21377fb4ce8ae914cbab5c10f5ca1d5e70"
+  },
+  {
+    "file": "bundler-runtime.4f15004d.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/bundler-runtime.4f15004d.js",
+    "bytes": 18296,
+    "sha256": "24ab7d248f6818bddd484d23616185e23c48c827028c571aedfcbe1d923fc393"
+  },
+  {
+    "file": "IM.16f88554.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/async/IM.16f88554.js",
+    "bytes": 271853,
+    "sha256": "cdcd8e645891d84b1978f65c0ab7a18024b3d69642006e37ea75f5c7b87778f0"
+  },
+  {
+    "file": "2082.f16543f6.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/async/2082.f16543f6.js",
+    "bytes": 183741,
+    "sha256": "b9e1131b0f84c155a824eefcb05c21a1af2235115cf78cc09ea5c16670aa4248"
+  },
+  {
+    "file": "863.57d88d55.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/async/863.57d88d55.js",
+    "bytes": 19540,
+    "sha256": "a580c7d7e905f9da2cb3b7f44f2b663487649032642b7a538c7e3521100192e6"
+  },
+  {
+    "file": "4887.20411905.js",
+    "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/async/4887.20411905.js",
+    "bytes": 7115,
+    "sha256": "e3ac09c831c422f6ce74659867430feeffbf65ce972938425b8f2832ffa3a196"
+  }
+]

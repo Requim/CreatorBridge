@@ -1,0 +1,39 @@
+// Research reconstruction from official index.a9f61821.js module 22306.
+// proto2 presence retains explicit empty values emitted by protobufjs.
+syntax = "proto2";
+package com.xiaohongshu.bifrost.rrmp;
+
+message ChatCommand {
+  optional int32 type = 1;
+  optional bool useStrategy = 2;
+  optional int32 strategy = 3;
+  optional string info = 4;
+}
+message ChatSendMessage {
+  optional string mid = 1;
+  optional uint64 ts = 2;
+  optional string token = 3;
+  optional string sender = 4;
+  optional string receiver = 5;
+  optional string content = 6;
+  optional int32 contentType = 7;
+  optional string nickname = 8;
+  optional bool groupChat = 9;
+  optional ChatCommand command = 10;
+  optional string refId = 11;
+  optional int32 triggerSource = 12;
+}
+message ChatOneMessage {
+  optional int32 version = 1;
+  // Other oneof members omitted from this text-send-only reconstruction.
+  optional ChatSendMessage chatSendMessage = 9;
+}
+message ChatACK {
+  optional string mid = 1;
+  optional string messageid = 2;
+  optional uint64 ts = 3;
+  optional string token = 4;
+  optional int32 code = 5;
+  optional string msg = 6;
+  optional uint64 storeid = 7;
+}

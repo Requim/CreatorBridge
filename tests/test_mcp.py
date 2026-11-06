@@ -76,7 +76,7 @@ async def test_http_actual_protocol_auth_schema_and_workflow(settings, creator_f
                 async with ClientSession(read, write) as session:
                     assert (await session.initialize()).serverInfo.name == "CreatorBridge"
                     tools = {t.name: t for t in (await session.list_tools()).tools}
-                    assert len(tools) == 13
+                    assert len(tools) == 21
                     assert tools["publish_content"].annotations.destructiveHint is True
                     assert tools["list_accounts"].annotations.readOnlyHint is True
                     assert "request" in tools["publish_content"].inputSchema["properties"]

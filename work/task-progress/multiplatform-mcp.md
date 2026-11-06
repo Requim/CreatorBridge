@@ -1,27 +1,30 @@
 # 小红书 FastAPI 与 Fuxiaoyi MCP 重构整合
 
 - 任务标识：`multiplatform-mcp`
-- 修订版本：`16`
-- 最近更新：`2026-10-28T08:54:40.167206+00:00`
-- 目标：在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。
+- 修订版本：`34`
+- 最近更新：`2026-11-06T11:33:13.790661+00:00`
+- 目标：在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。 Extend both platforms with comment and existing-DM viewing/replies through management web and MCP, preserving user/account isolation. 将三个仓库迁至 E:/Program/CreatorBridge/CB_XHS、CB_DY、CB_MCP，验证后分别提交并推送当前开发分支。
 
 ## 当前状态
 
-整体状态：已完成
+整体状态：阻塞
 
 ## 约束
 
 - 唯一权威计划与状态为本记录，静态设计与实施说明只作为产物。
 - 两个新仓库使用用户指定目录和 codex 分支；抖音现有工作及私密登录证据保持原样。
 - 本轮用户已授权提交和推送；不部署，不使用 Java 旧配置中的线上数据库/Redis/OBS/JWT 凭证。
-- 不执行真实平台发布、评论、点赞或关注；外部平台替身与真实本地 MCP/HTTP 验证明确区分。
+- 本轮不发布内容、点赞或关注；用户明确授权小红书会话2（尾号0094bd）发送一次TEST，已实际应用并核对，同键核验未新增平台发送。其余真实目标需明确授权。
 - 用户明确选择舍弃 Java 运行代码，以 Python MCP 重写，只提取必要账号/素材/登录/发布流程。
+- 用户本轮明确授权迁移完成后提交并推送三个仓库的当前改动；真实回复仅限用户指定目标及正文TEST，不标记已读。沿用现有开发分支，排除私密数据与临时产物。
+- 2026-11-06用户明确先完成小红书评论读取、暂不发送；本阶段不执行评论或私信发送。
 
 ## 输入基线
 
-- `MoreCreator_By_xhs/applications/src/xhs/__init__.py`：18 条 Sanic POST 路由，基线 6618134。
-- `Fuxiaoyi_Back/src/main/java/cn/cqxy/newec/config/PublicMoreApiConfig.java`：旧 Java 服务平台调用配置，基线 4ec0dff；仅作流程参考。
-- `MoreCreator_by_douyin_v260418/work/task-progress/fastapi-decoupling.md`：已完成的 FastAPI 重构及真实登录验收模式。
+- `CB_XHS/applications/src/xhs/__init__.py`：18 条 Sanic POST 路由，基线 6618134。
+- `CB_MCP/src/main/java/cn/cqxy/newec/config/PublicMoreApiConfig.java`：旧 Java 服务平台调用配置，基线 4ec0dff；仅作流程参考。
+- `CB_DY/work/task-progress/fastapi-decoupling.md`：已完成的 FastAPI 重构及真实登录验收模式。
+- `CB_MCP/src/creatorbridge/server.py`：MCP 现有13个工具，无互动工具；Application与管理页共用用户隔离和加密账号凭据。当前基线17d596b。
 
 ## 验收项
 
@@ -38,32 +41,55 @@
 - `AC-11`：管理网页完成用户登录及主要管理流程，与 MCP 共用应用服务；真实浏览器和协议验收有证据。
 - `AC-12`：修复小红书发布结果识别并以只读证据核对历史未知任务，不重复发布
 - `AC-13`：清理当前三个仓库中旧Java/Maven、旧后台工具和确认无用的代码/配置，明确管理页源码位置；保留现有应用、接口、账号和数据，通过回归与打包核验。
+- `AC-14`：Verify actual platform comment and existing-DM entry points; record proven support, unknowns and the agreed manual/MCP scope.
+- `AC-15`：Read works/comments and reply to a selected existing comment through owner-scoped services, MCP and web, with truthful upstream status.
+- `AC-16`：Read conversations/messages and reply to an existing conversation on both platforms; derive protocols from current evidence, with no fabricated endpoints.
+- `AC-17`：Offline regression, owner isolation, deduplication/unknown-send handling, and actual read-only platform checks; real sends require explicit target/content authorization.
+- `AC-18`：定位并修复小红书会话昵称缺失，真实MCP及网页显示完整昵称。
+- `AC-19`：解释已发送但回执未知的证据边界，补充只读精确核验及安全诊断，在不重发TEST的情况下返回可核对的成功结果。
+- `AC-20`：定位并修复小红书评论217签名问题，完成现有样本的真实MCP/HTTP/网页主评论与楼中楼读取，遵守暂不发送要求。
+- `AC-21`：三个仓库迁至统一目录，保留代码、Git历史和账号数据；路径修正、服务恢复、回归与管理页通过。
+- `AC-22`：按本轮明确授权提交并推送三个当前开发分支，排除私密与临时产物，核对远端提交。
 
 ## 交付单元
 
 | 单元 | 必需 | 状态 | 依赖 | 产物 | 验收 |
 | --- | --- | --- | --- | --- | --- |
-| `U-1` 仓库拉取与源码能力基线 | 是 | 已完成 | 无 | Fuxiaoyi_Back/work/evidence/repository-baseline.json | AC-1=通过 |
-| `U-2` 整合架构与实施契约 | 是 | 已完成 | U-1 | Fuxiaoyi_Back/docs/architecture/three-service-integration.md, Fuxiaoyi_Back/docs/architecture/platform-contracts.md | AC-6=通过 |
-| `U-3` 小红书 18 接口 FastAPI 解耦 | 是 | 已完成 | U-2 | MoreCreator_By_xhs/applications/src/xhs/models.py, MoreCreator_By_xhs/applications/src/xhs/service.py, Fuxiaoyi_Back/work/evidence/xhs-implementation-report.md | AC-2=通过 |
-| `U-4` 新 MCP 协议及传输层 | 是 | 已完成 | U-2 | Fuxiaoyi_Back/src/creatorbridge/server.py, Fuxiaoyi_Back/tests/test_mcp.py, Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md, Fuxiaoyi_Back/src/creatorbridge/protocol.py | AC-3=通过 |
-| `U-5` MCP 应用服务与持久化编排 | 是 | 已完成 | U-2 | Fuxiaoyi_Back/src/creatorbridge/service.py, Fuxiaoyi_Back/src/creatorbridge/storage.py, Fuxiaoyi_Back/tests/test_service.py, Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md, Fuxiaoyi_Back/src/creatorbridge/login.py, Fuxiaoyi_Back/tests/test_review_regressions.py | AC-4=通过 |
-| `U-6` 三服务整合验证与交付 | 是 | 已完成 | U-3, U-4, U-5 | Fuxiaoyi_Back/README.md, Fuxiaoyi_Back/compose.yaml, Fuxiaoyi_Back/tests/test_three_services.py, Fuxiaoyi_Back/work/evidence/final-checks.json, Fuxiaoyi_Back/docs/testing.md, Fuxiaoyi_Back/work/evidence/independent-review.md, Fuxiaoyi_Back/work/evidence/package-check.txt, Fuxiaoyi_Back/work/task-evaluations/multiplatform-mcp.json | AC-5=通过 |
-| `U-7` 小红书扫码能力溯源与恢复 | 是 | 已完成 | U-3, U-5 | MoreCreator_By_xhs/applications/src/xhs/client/login.py, MoreCreator_By_xhs/tests/test_qr_login.py, Fuxiaoyi_Back/src/creatorbridge/login.py, Fuxiaoyi_Back/tests/test_xhs_login.py, Fuxiaoyi_Back/work/evidence/live-mcp-login.json | AC-7=通过 |
-| `U-8` 从 MCP 入口进行真实登录与只读验收 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/work/evidence/live-mcp-login.json, Fuxiaoyi_Back/docs/testing.md | AC-8=通过 |
-| `U-9` CreatorBridge 命名与兼容配置 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/pyproject.toml, Fuxiaoyi_Back/src/creatorbridge/config.py, Fuxiaoyi_Back/README.md | AC-9=通过 |
-| `U-10` 同实例用户隔离 | 是 | 已完成 | U-6 | Fuxiaoyi_Back/src/creatorbridge/identity.py, Fuxiaoyi_Back/src/creatorbridge/storage.py, Fuxiaoyi_Back/tests/test_multiuser_mcp.py, Fuxiaoyi_Back/work/evidence/creatorbridge-review.md, Fuxiaoyi_Back/work/evidence/creatorbridge-migration.json | AC-10=通过 |
-| `U-11` 管理网页与共享权限验收 | 是 | 已完成 | U-10 | Fuxiaoyi_Back/src/creatorbridge/web.py, Fuxiaoyi_Back/src/creatorbridge/static/app.js, Fuxiaoyi_Back/work/evidence/creatorbridge-dashboard.png, Fuxiaoyi_Back/work/evidence/creatorbridge-user.png, Fuxiaoyi_Back/work/evidence/creatorbridge-live.json, Fuxiaoyi_Back/work/evidence/creatorbridge-checks.json | AC-11=通过 |
-| `U-12` 小红书发布结果识别与历史任务核对 | 是 | 已完成 | 无 | Fuxiaoyi_Back/src/creatorbridge/platforms.py, Fuxiaoyi_Back/tests/conftest.py, Fuxiaoyi_Back/tests/test_platforms.py, Fuxiaoyi_Back/tests/test_review_regressions.py, Fuxiaoyi_Back/tests/test_mcp.py, Fuxiaoyi_Back/tests/test_web.py, Fuxiaoyi_Back/work/evidence/xhs-publish-result-fix.json | AC-12=通过 |
-| `U-13` 删除旧Java及全项目冗余代码 | 是 | 已完成 | 无 | Fuxiaoyi_Back/README.md, Fuxiaoyi_Back/.gitignore, Fuxiaoyi_Back/docs/architecture/three-service-integration.md, Fuxiaoyi_Back/docs/architecture/platform-contracts.md, Fuxiaoyi_Back/docs/testing.md, Fuxiaoyi_Back/work/evidence/cleanup-baseline.json, Fuxiaoyi_Back/work/evidence/cleanup-checks.json, Fuxiaoyi_Back/work/evidence/cleanup-package-checks.json, Fuxiaoyi_Back/work/evidence/cleanup-live-checks.json, MoreCreator_By_xhs/Dockerfile, MoreCreator_By_xhs/.dockerignore, MoreCreator_By_xhs/README.md, MoreCreator_By_xhs/applications/src/xhs/client/sign.py, MoreCreator_By_xhs/tests/test_contract.py, MoreCreator_by_douyin_v260418/Dockerfile, MoreCreator_by_douyin_v260418/README.md, MoreCreator_by_douyin_v260418/applications/src/douyin/core/common.py, MoreCreator_by_douyin_v260418/applications/src/douyin/core/bd.py, MoreCreator_by_douyin_v260418/libs/redis_client.py | AC-13=通过 |
+| `U-1` 仓库拉取与源码能力基线 | 是 | 已完成 | 无 | CB_MCP/work/evidence/repository-baseline.json | AC-1=通过 |
+| `U-2` 整合架构与实施契约 | 是 | 已完成 | U-1 | CB_MCP/docs/architecture/three-service-integration.md, CB_MCP/docs/architecture/platform-contracts.md | AC-6=通过 |
+| `U-3` 小红书 18 接口 FastAPI 解耦 | 是 | 已完成 | U-2 | CB_XHS/applications/src/xhs/models.py, CB_XHS/applications/src/xhs/service.py, CB_MCP/work/evidence/xhs-implementation-report.md | AC-2=通过 |
+| `U-4` 新 MCP 协议及传输层 | 是 | 已完成 | U-2 | CB_MCP/src/creatorbridge/server.py, CB_MCP/tests/test_mcp.py, CB_MCP/work/evidence/mcp-review-fixes.md, CB_MCP/src/creatorbridge/protocol.py | AC-3=通过 |
+| `U-5` MCP 应用服务与持久化编排 | 是 | 已完成 | U-2 | CB_MCP/src/creatorbridge/service.py, CB_MCP/src/creatorbridge/storage.py, CB_MCP/tests/test_service.py, CB_MCP/work/evidence/mcp-review-fixes.md, CB_MCP/src/creatorbridge/login.py, CB_MCP/tests/test_review_regressions.py | AC-4=通过 |
+| `U-6` 三服务整合验证与交付 | 是 | 已完成 | U-3, U-4, U-5 | CB_MCP/README.md, CB_MCP/compose.yaml, CB_MCP/tests/test_three_services.py, CB_MCP/work/evidence/final-checks.json, CB_MCP/docs/testing.md, CB_MCP/work/evidence/independent-review.md, CB_MCP/work/evidence/package-check.txt, CB_MCP/work/task-evaluations/multiplatform-mcp.json | AC-5=通过 |
+| `U-7` 小红书扫码能力溯源与恢复 | 是 | 已完成 | U-3, U-5 | CB_XHS/applications/src/xhs/client/login.py, CB_XHS/tests/test_qr_login.py, CB_MCP/src/creatorbridge/login.py, CB_MCP/tests/test_xhs_login.py, CB_MCP/work/evidence/live-mcp-login.json | AC-7=通过 |
+| `U-8` 从 MCP 入口进行真实登录与只读验收 | 是 | 已完成 | U-6 | CB_MCP/work/evidence/live-mcp-login.json, CB_MCP/docs/testing.md | AC-8=通过 |
+| `U-9` CreatorBridge 命名与兼容配置 | 是 | 已完成 | U-6 | CB_MCP/pyproject.toml, CB_MCP/src/creatorbridge/config.py, CB_MCP/README.md | AC-9=通过 |
+| `U-10` 同实例用户隔离 | 是 | 已完成 | U-6 | CB_MCP/src/creatorbridge/identity.py, CB_MCP/src/creatorbridge/storage.py, CB_MCP/tests/test_multiuser_mcp.py, CB_MCP/work/evidence/creatorbridge-review.md, CB_MCP/work/evidence/creatorbridge-migration.json | AC-10=通过 |
+| `U-11` 管理网页与共享权限验收 | 是 | 已完成 | U-10 | CB_MCP/src/creatorbridge/web.py, CB_MCP/src/creatorbridge/static/app.js, CB_MCP/work/evidence/creatorbridge-dashboard.png, CB_MCP/work/evidence/creatorbridge-user.png, CB_MCP/work/evidence/creatorbridge-live.json, CB_MCP/work/evidence/creatorbridge-checks.json | AC-11=通过 |
+| `U-12` 小红书发布结果识别与历史任务核对 | 是 | 已完成 | 无 | CB_MCP/src/creatorbridge/platforms.py, CB_MCP/tests/conftest.py, CB_MCP/tests/test_platforms.py, CB_MCP/tests/test_review_regressions.py, CB_MCP/tests/test_mcp.py, CB_MCP/tests/test_web.py, CB_MCP/work/evidence/xhs-publish-result-fix.json | AC-12=通过 |
+| `U-13` 删除旧Java及全项目冗余代码 | 是 | 已完成 | 无 | CB_MCP/README.md, CB_MCP/.gitignore, CB_MCP/docs/architecture/three-service-integration.md, CB_MCP/docs/architecture/platform-contracts.md, CB_MCP/docs/testing.md, CB_MCP/work/evidence/cleanup-baseline.json, CB_MCP/work/evidence/cleanup-checks.json, CB_MCP/work/evidence/cleanup-package-checks.json, CB_MCP/work/evidence/cleanup-live-checks.json, CB_XHS/Dockerfile, CB_XHS/.dockerignore, CB_XHS/README.md, CB_XHS/applications/src/xhs/client/sign.py, CB_XHS/tests/test_contract.py, CB_DY/Dockerfile, CB_DY/README.md, CB_DY/applications/src/douyin/core/common.py, CB_DY/applications/src/douyin/core/bd.py, CB_DY/libs/redis_client.py | AC-13=通过 |
+| `U-14` Verify interaction protocols and design | 是 | 已完成 | 无 | CB_MCP/docs/architecture/interactions.md, CB_MCP/work/research/interactions-20261029/douyin/PROTOCOL-NOTES.md, CB_MCP/work/research/interactions-20261029/xhs/protocol.md | AC-14=通过 |
+| `U-15` Implement shared comment operations | 是 | 待验证 | U-14 | CB_MCP/src/creatorbridge/interactions.py, CB_MCP/src/creatorbridge/interaction_tools.py, CB_MCP/src/creatorbridge/interaction_web.py, CB_MCP/tests/test_interactions.py, CB_XHS/tests/test_interactions.py | AC-15=未验证 |
+| `U-16` Implement existing direct-message operations | 是 | 待验证 | U-14 | CB_MCP/src/creatorbridge/interaction_platforms.py, CB_MCP/src/creatorbridge/interaction_storage.py, CB_DY/applications/src/douyin/core/im_protocol.py, CB_DY/applications/src/douyin/core/im_security.py, CB_XHS/applications/src/xhs/client/im.py | AC-16=未验证 |
+| `U-17` Verify integrated interaction workflows | 是 | 阻塞 | U-15, U-16 | CB_MCP/work/evidence/interactions-validation.md, CB_MCP/tests/browser_interactions.cjs, CB_MCP/work/evidence/interactions-browser.png, CB_MCP/src/creatorbridge/static/app.js, CB_MCP/work/evidence/interactions-e2e-20261106.md | AC-17=阻塞 |
+| `U-18` Fix Xiaohongshu conversation names and uncertain send receipts | 是 | 已完成 | 无 | CB_XHS/applications/src/xhs/service.py, CB_XHS/tests/test_interactions.py, CB_MCP/src/creatorbridge/interactions.py, CB_MCP/tests/test_interactions.py, CB_MCP/work/evidence/interactions-e2e-20261106.md | AC-18=通过, AC-19=通过 |
+| `U-19` Fix comment signing and verify Xiaohongshu read-only comment workflow | 是 | 已完成 | 无 | CB_XHS/applications/src/xhs/client/browser_sign.py, CB_XHS/applications/runtime.py, CB_XHS/applications/config.py, CB_XHS/tests/test_browser_signing.py, CB_XHS/requirements.txt, CB_XHS/Dockerfile, CB_XHS/.env.example, CB_XHS/README.md, CB_MCP/work/evidence/interactions-e2e-20261106.md | AC-20=通过 |
+| `U-20` 统一目录并验证迁移后服务与数据 | 是 | 已完成 | 无 | CB_MCP/docs/testing/relocation-20261106.md | AC-21=通过 |
+| `U-21` 提交并推送三个仓库的授权改动 | 是 | 进行中 | U-20 | 尚未产出 | AC-22=未验证 |
 
 ## 阻塞与未决事项
 
-- 无
+- `B-XHS-INTERACTION-VERIFY` [resolved] 原生签名200/本地签名461(type217)的单变量对照定位旧签名问题。新增官网浏览器请求签名后，恢复登录并通过真实MCP/HTTP/管理页3篇笔记、1主评论和1楼中楼读取，无新增发送。
+- `B-INTERACTION-LIVE-SAMPLES` [open] 小红书已取得真实私信发送与未知回执去重样本；抖音当前0会话，真实历史与两平台评论发送仍缺样本和相应目标授权。
+- `B-XHS-SEND-RECEIPT` [resolved] 原TEST的unknown已通过应用新增历史核验逻辑补确认为succeeded，平台消息ID匹配，MCP/HTTP一致，新增发送0次。旧即时响应原文未保存，502具体触发点仍属历史证据缺口；新增日志可区分未来响应与ACK故障。
 
 ## 下一步
 
-- 无
+- 完成三个仓库暂存审阅、提交、正常推送并核对远端HEAD；更新同一进度记录。
+- 本轮小红书只读评论验收已完成；真实评论发送按用户要求暂不执行，日后获得明确目标与授权再验证。
+- 补充有数据的连续评论/私信分页样本及抖音已有单聊样本，再完成全部平台互动验收。
+- 未来自然发生的发送保留安全诊断并验证即时ACK；不重发已有TEST。
+- 如需使用容器运行新增浏览器签名，构建并验证含Chromium的新镜像。
 
 ## 关键决策
 
@@ -80,10 +106,27 @@
 - `2026-10-28T08:32:01.184738+00:00` 用户确认历史笔记已删除，因此保留原始unknown任务；修复未来发布响应解析，不重发、不伪造历史成功。：只读笔记列表未找到目标且用户已删除；原始响应已丢失，真实发布回归不可据模拟验证冒称。
 - `2026-10-28T08:43:23.215576+00:00` 用户明确要求移除旧Java和全项目冗余；覆盖同级三个仓库。删除范围以无运行/测试/部署引用为证据，不删除真实数据或仍有用途的签名、任务存储、接口。：当前服务为Python MCP/FastAPI，旧Java/Maven和旧后台辅助工具已不参与构建运行；历史原文保留在Git提交中。已有提交推送授权继续有效。
 - `2026-10-28T08:54:40.167206+00:00` 旧Java与两份过时实施计划从当前树移除，原始内容可从基线提交8281257及更早Git历史恢复；当前架构文档和本记录保留。：用户明确要求清理整个项目；已核对删除项无当前运行依赖。保留同级目录、实际数据/密钥、迁移逻辑、仍在使用的签名与任务存储。
+- `2026-10-29T13:46:06.567463+08:00` User selected management-page manual replies plus MCP on-demand replies; no automatic reply subsystem.：Explicit answer to scope question on 2026-10-29. Existing live credentials/data retained; implementing reply capability does not authorize unspecified real outgoing messages.
+- `2026-10-29T15:02:44.892374+08:00` 在当前聊天续做已确认的互动扩展，复用本记录作为唯一权威状态；抖音工作区新建记录改为跳转入口。：已读取原聊天中用户明确选择“页面手动回复和 MCP 按需回复”的原始回答，确认范围和既有研究；不重复审批，不重建平台模块。
+- `2026-10-29T15:50:02.129001+08:00` 互动增量已实现并完成离线/浏览器/独立评审；保留在线验证阻塞，刷新受影响的原文件摘要。：三仓库478项回归通过；真实查询支持与HTTP461验证拦截分别记录，安全失败和离线通过不冒充在线发送验收。
+- `2026-11-06T16:46:33.704446+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：当前小红书账号刷新失败并标needs_login，先恢复扫码认证；真实发送仍缺具体目标。
+- `2026-11-06T16:54:31.558390+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：小红书needs_login；首轮扫码后的安全验证返回verification_failed，已重新生成登录码，当前new；真实发送仍缺具体目标。
+- `2026-11-06T16:56:09.280297+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：小红书needs_login；首轮扫码后的安全验证返回verification_failed，已重新生成登录码，当前new；真实发送仍缺具体目标。
+- `2026-11-06T17:04:56.787451+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前verification_failed，真实发送仍缺具体目标。
+- `2026-11-06T17:06:07.642008+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前verification_failed，真实发送仍缺具体目标。
+- `2026-11-06T17:07:35.708307+08:00` 按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。：小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前new，真实发送仍缺具体目标。
+- `2026-11-06T09:17:30.326431+00:00` 小红书已扫码恢复，作品3、会话3、历史14读取成功；用户选定会话2发送一次TEST。：明确目标与正文均已取得；评论读取仍报平台错误，待核实原生状态。
+- `2026-11-06T09:26:38.062549+00:00` 扫码恢复后完成真实小红书私信发送及原生查询核验；操作账目已按applied查询证据恢复成功，应用unknown记录保持事实。：原生uuid匹配本次客户端UUID且新增唯一TEST；同键平台调用增量0。评论当前为HTTP461类型217，首次发送原生回执缺失，保留部分验收状态。
+- `2026-11-06T09:47:53.006636+00:00` 用户要求诊断昵称及已发送无回执；完成参数修复、只读历史补确认和安全日志，真实验证成功，不再发送消息。：原生A/B证明complete=false省略昵称。历史已含本次精确UUID；旧查询只读缓存导致unknown无法恢复。保留严格ACK验证，避免用HTTP或业务code0虚假报成功。
+- `2026-11-06T11:04:42.795127+00:00` 217单变量诊断指向旧签名；仅评论使用官网请求捕获并在发送前中止，业务仍由现有HTTP传输发送。用户最终要求本轮只读，已实际完成评论读取闭环。：官网当前运行时签名可以读取，本地旧签名同请求触发217；不再把反复扫码当作修复。实际评论发送与非空连续分页不作完成声明。
+- `2026-11-06T11:32:17.450978+00:00` 按用户要求迁至统一目录并提交推送全部当前改动。：本轮原文：把这三个目录分别改成CreatorBridge/CB_XHS、CB_DY、CB_MCP；迁移完毕后，提交并推送一下代码。沿用现有分支与远端，不部署、不发送平台消息。旧抖音目录只余空隐藏目录，清理此前被自动审批拒绝；不重试递归删除。
 
 ## 外部操作账目
 
-- 无
+- `xhs-test-20261106-conversation2` 小红书会话2（尾号0094bd）发送一条TEST [succeeded] idempotency=`xhs-e2e-20261106-conversation2-TEST-v1`
+- `push-20261106-relocation-cb_xhs` CB_XHS 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_XHS`
+- `push-20261106-relocation-cb_dy` CB_DY 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_DY`
+- `push-20261106-relocation-cb_mcp` CB_MCP 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_MCP`
 
 <!-- goal-delivery-progress:authoritative-json:v1 -->
 ```json
@@ -140,29 +183,99 @@
     {
       "description": "清理当前三个仓库中旧Java/Maven、旧后台工具和确认无用的代码/配置，明确管理页源码位置；保留现有应用、接口、账号和数据，通过回归与打包核验。",
       "id": "AC-13"
+    },
+    {
+      "description": "Verify actual platform comment and existing-DM entry points; record proven support, unknowns and the agreed manual/MCP scope.",
+      "id": "AC-14"
+    },
+    {
+      "description": "Read works/comments and reply to a selected existing comment through owner-scoped services, MCP and web, with truthful upstream status.",
+      "id": "AC-15"
+    },
+    {
+      "description": "Read conversations/messages and reply to an existing conversation on both platforms; derive protocols from current evidence, with no fabricated endpoints.",
+      "id": "AC-16"
+    },
+    {
+      "description": "Offline regression, owner isolation, deduplication/unknown-send handling, and actual read-only platform checks; real sends require explicit target/content authorization.",
+      "id": "AC-17"
+    },
+    {
+      "description": "定位并修复小红书会话昵称缺失，真实MCP及网页显示完整昵称。",
+      "id": "AC-18"
+    },
+    {
+      "description": "解释已发送但回执未知的证据边界，补充只读精确核验及安全诊断，在不重发TEST的情况下返回可核对的成功结果。",
+      "id": "AC-19"
+    },
+    {
+      "description": "定位并修复小红书评论217签名问题，完成现有样本的真实MCP/HTTP/网页主评论与楼中楼读取，遵守暂不发送要求。",
+      "id": "AC-20"
+    },
+    {
+      "description": "三个仓库迁至统一目录，保留代码、Git历史和账号数据；路径修正、服务恢复、回归与管理页通过。",
+      "id": "AC-21"
+    },
+    {
+      "description": "按本轮明确授权提交并推送三个当前开发分支，排除私密与临时产物，核对远端提交。",
+      "id": "AC-22"
     }
   ],
   "baseline_inputs": [
     {
-      "path": "MoreCreator_By_xhs/applications/src/xhs/__init__.py",
+      "path": "CB_XHS/applications/src/xhs/__init__.py",
       "summary": "18 条 Sanic POST 路由，基线 6618134。"
     },
     {
-      "path": "Fuxiaoyi_Back/src/main/java/cn/cqxy/newec/config/PublicMoreApiConfig.java",
+      "path": "CB_MCP/src/main/java/cn/cqxy/newec/config/PublicMoreApiConfig.java",
       "summary": "旧 Java 服务平台调用配置，基线 4ec0dff；仅作流程参考。"
     },
     {
-      "path": "MoreCreator_by_douyin_v260418/work/task-progress/fastapi-decoupling.md",
+      "path": "CB_DY/work/task-progress/fastapi-decoupling.md",
       "summary": "已完成的 FastAPI 重构及真实登录验收模式。"
+    },
+    {
+      "path": "CB_MCP/src/creatorbridge/server.py",
+      "summary": "MCP 现有13个工具，无互动工具；Application与管理页共用用户隔离和加密账号凭据。当前基线17d596b。"
     }
   ],
-  "blockers": [],
+  "blockers": [
+    {
+      "id": "B-XHS-INTERACTION-VERIFY",
+      "status": "resolved",
+      "summary": "原生签名200/本地签名461(type217)的单变量对照定位旧签名问题。新增官网浏览器请求签名后，恢复登录并通过真实MCP/HTTP/管理页3篇笔记、1主评论和1楼中楼读取，无新增发送。",
+      "unit_ids": [
+        "U-15",
+        "U-17"
+      ]
+    },
+    {
+      "id": "B-INTERACTION-LIVE-SAMPLES",
+      "status": "open",
+      "summary": "小红书已取得真实私信发送与未知回执去重样本；抖音当前0会话，真实历史与两平台评论发送仍缺样本和相应目标授权。",
+      "unit_ids": [
+        "U-16",
+        "U-17"
+      ]
+    },
+    {
+      "id": "B-XHS-SEND-RECEIPT",
+      "status": "resolved",
+      "summary": "原TEST的unknown已通过应用新增历史核验逻辑补确认为succeeded，平台消息ID匹配，MCP/HTTP一致，新增发送0次。旧即时响应原文未保存，502具体触发点仍属历史证据缺口；新增日志可区分未来响应与ACK故障。",
+      "unit_ids": [
+        "U-16",
+        "U-17"
+      ]
+    }
+  ],
   "constraints": [
     "唯一权威计划与状态为本记录，静态设计与实施说明只作为产物。",
     "两个新仓库使用用户指定目录和 codex 分支；抖音现有工作及私密登录证据保持原样。",
     "本轮用户已授权提交和推送；不部署，不使用 Java 旧配置中的线上数据库/Redis/OBS/JWT 凭证。",
-    "不执行真实平台发布、评论、点赞或关注；外部平台替身与真实本地 MCP/HTTP 验证明确区分。",
-    "用户明确选择舍弃 Java 运行代码，以 Python MCP 重写，只提取必要账号/素材/登录/发布流程。"
+    "本轮不发布内容、点赞或关注；用户明确授权小红书会话2（尾号0094bd）发送一次TEST，已实际应用并核对，同键核验未新增平台发送。其余真实目标需明确授权。",
+    "用户明确选择舍弃 Java 运行代码，以 Python MCP 重写，只提取必要账号/素材/登录/发布流程。",
+    "用户本轮明确授权迁移完成后提交并推送三个仓库的当前改动；真实回复仅限用户指定目标及正文TEST，不标记已读。沿用现有开发分支，排除私密数据与临时产物。",
+    "2026-11-06用户明确先完成小红书评论读取、暂不发送；本阶段不执行评论或私信发送。"
   ],
   "decisions": [
     {
@@ -285,13 +398,261 @@
       "reason": "用户明确要求清理整个项目；已核对删除项无当前运行依赖。保留同级目录、实际数据/密钥、迁移逻辑、仍在使用的签名与任务存储。",
       "summary": "旧Java与两份过时实施计划从当前树移除，原始内容可从基线提交8281257及更早Git历史恢复；当前架构文档和本记录保留。",
       "timestamp": "2026-10-28T08:54:40.167206+00:00"
+    },
+    {
+      "affected_units": [
+        "U-14",
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "Explicit answer to scope question on 2026-10-29. Existing live credentials/data retained; implementing reply capability does not authorize unspecified real outgoing messages.",
+      "summary": "User selected management-page manual replies plus MCP on-demand replies; no automatic reply subsystem.",
+      "timestamp": "2026-10-29T13:46:06.567463+08:00"
+    },
+    {
+      "affected_units": [
+        "U-14",
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "已读取原聊天中用户明确选择“页面手动回复和 MCP 按需回复”的原始回答，确认范围和既有研究；不重复审批，不重建平台模块。",
+      "summary": "在当前聊天续做已确认的互动扩展，复用本记录作为唯一权威状态；抖音工作区新建记录改为跳转入口。",
+      "timestamp": "2026-10-29T15:02:44.892374+08:00"
+    },
+    {
+      "affected_units": [
+        "U-11",
+        "U-12",
+        "U-13",
+        "U-14",
+        "U-15",
+        "U-16",
+        "U-17",
+        "U-3",
+        "U-4",
+        "U-5",
+        "U-6",
+        "U-9"
+      ],
+      "reason": "三仓库478项回归通过；真实查询支持与HTTP461验证拦截分别记录，安全失败和离线通过不冒充在线发送验收。",
+      "summary": "互动增量已实现并完成离线/浏览器/独立评审；保留在线验证阻塞，刷新受影响的原文件摘要。",
+      "timestamp": "2026-10-29T15:50:02.129001+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "当前小红书账号刷新失败并标needs_login，先恢复扫码认证；真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T16:46:33.704446+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "小红书needs_login；首轮扫码后的安全验证返回verification_failed，已重新生成登录码，当前new；真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T16:54:31.558390+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "小红书needs_login；首轮扫码后的安全验证返回verification_failed，已重新生成登录码，当前new；真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T16:56:09.280297+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前verification_failed，真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T17:04:56.787451+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前verification_failed，真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T17:06:07.642008+08:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "小红书needs_login；用户重新扫码后手机显示成功，服务端仍未确认并原生状态5过期；已排除二维码截图未更新。当前new，真实发送仍缺具体目标。",
+      "summary": "按用户要求重跑E2E，先测试小红书，测试正文TEST；不向未指定的评论/会话发送。",
+      "timestamp": "2026-11-06T17:07:35.708307+08:00"
+    },
+    {
+      "affected_units": [
+        "U-16",
+        "U-17"
+      ],
+      "reason": "明确目标与正文均已取得；评论读取仍报平台错误，待核实原生状态。",
+      "summary": "小红书已扫码恢复，作品3、会话3、历史14读取成功；用户选定会话2发送一次TEST。",
+      "timestamp": "2026-11-06T09:17:30.326431+00:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-16",
+        "U-17"
+      ],
+      "reason": "原生uuid匹配本次客户端UUID且新增唯一TEST；同键平台调用增量0。评论当前为HTTP461类型217，首次发送原生回执缺失，保留部分验收状态。",
+      "summary": "扫码恢复后完成真实小红书私信发送及原生查询核验；操作账目已按applied查询证据恢复成功，应用unknown记录保持事实。",
+      "timestamp": "2026-11-06T09:26:38.062549+00:00"
+    },
+    {
+      "affected_units": [
+        "U-16",
+        "U-17",
+        "U-18"
+      ],
+      "reason": "原生A/B证明complete=false省略昵称。历史已含本次精确UUID；旧查询只读缓存导致unknown无法恢复。保留严格ACK验证，避免用HTTP或业务code0虚假报成功。",
+      "summary": "用户要求诊断昵称及已发送无回执；完成参数修复、只读历史补确认和安全日志，真实验证成功，不再发送消息。",
+      "timestamp": "2026-11-06T09:47:53.006636+00:00"
+    },
+    {
+      "affected_units": [
+        "U-15",
+        "U-17",
+        "U-19"
+      ],
+      "reason": "官网当前运行时签名可以读取，本地旧签名同请求触发217；不再把反复扫码当作修复。实际评论发送与非空连续分页不作完成声明。",
+      "summary": "217单变量诊断指向旧签名；仅评论使用官网请求捕获并在发送前中止，业务仍由现有HTTP传输发送。用户最终要求本轮只读，已实际完成评论读取闭环。",
+      "timestamp": "2026-11-06T11:04:42.795127+00:00"
+    },
+    {
+      "affected_units": [
+        "U-20",
+        "U-21"
+      ],
+      "reason": "本轮原文：把这三个目录分别改成CreatorBridge/CB_XHS、CB_DY、CB_MCP；迁移完毕后，提交并推送一下代码。沿用现有分支与远端，不部署、不发送平台消息。旧抖音目录只余空隐藏目录，清理此前被自动审批拒绝；不重试递归删除。",
+      "summary": "按用户要求迁至统一目录并提交推送全部当前改动。",
+      "timestamp": "2026-11-06T11:32:17.450978+00:00"
     }
   ],
-  "goal": "在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。",
-  "next_steps": [],
-  "operations": [],
-  "overall_status": "completed",
-  "revision": 16,
+  "goal": "在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。 Extend both platforms with comment and existing-DM viewing/replies through management web and MCP, preserving user/account isolation. 将三个仓库迁至 E:/Program/CreatorBridge/CB_XHS、CB_DY、CB_MCP，验证后分别提交并推送当前开发分支。",
+  "next_steps": [
+    "完成三个仓库暂存审阅、提交、正常推送并核对远端HEAD；更新同一进度记录。",
+    "本轮小红书只读评论验收已完成；真实评论发送按用户要求暂不执行，日后获得明确目标与授权再验证。",
+    "补充有数据的连续评论/私信分页样本及抖音已有单聊样本，再完成全部平台互动验收。",
+    "未来自然发生的发送保留安全诊断并验证即时ACK；不重发已有TEST。",
+    "如需使用容器运行新增浏览器签名，构建并验证含Chromium的新镜像。"
+  ],
+  "operations": [
+    {
+      "attempt": {
+        "attempt_id": "a432dd43-b343-4cbf-9a5b-afd1639e5d93",
+        "sequence": 1,
+        "started_at": "2026-11-06T09:17:32.057293+00:00"
+      },
+      "authorization": "用户明确选择会话2（末条你经营的社交账号呢，尾号0094bd）；正文TEST已授权。",
+      "authorization_still_valid": true,
+      "evidence": [
+        "已保存明确目标和正文；尚未调用发送。",
+        "开始已授权发送尝试：同一固定幂等键；发送后查询回执、历史，并仅在成功后重放同键验证去重。",
+        "发送与只读核对证据：.local/live-e2e/e2e-20261106-xhs-relogin/authorized-send-summary.json",
+        "通过原生历史只读查询确认本次外部操作已实际应用；应用回执解析缺口保留，不更改本地unknown记录。"
+      ],
+      "idempotency_key": "xhs-e2e-20261106-conversation2-TEST-v1",
+      "operation_id": "xhs-test-20261106-conversation2",
+      "query_observation": {
+        "attempt_id": "a432dd43-b343-4cbf-9a5b-afd1639e5d93",
+        "attempt_sequence": 1,
+        "evidence": [
+          ".local/live-e2e/e2e-20261106-xhs-relogin/send-query-proof.json",
+          "发送前/后MCP历史与本次独立原生历史响应均已保存。"
+        ],
+        "observed_at": "2026-11-06T09:21:12.360744+00:00",
+        "status": "applied",
+        "summary": "原生只读历史确认授权会话新增唯一TEST，发送者为当前账号，时间在本次尝试内；再次原生查询仍存在同一消息ID。未再次发送。应用回复记录仍unknown。"
+      },
+      "recovery_required": false,
+      "status": "succeeded",
+      "target": "小红书会话2（尾号0094bd）发送一条TEST",
+      "target_revision": "2096e361df4315a43932869fbf02052b49fdc95d3cf1f6a59f1773965db9a1d2"
+    },
+    {
+      "attempt": {
+        "attempt_id": "415281e1-53e4-44d8-a5d1-a9f03e913272",
+        "sequence": 1,
+        "started_at": "2026-11-06T11:33:13.790661+00:00"
+      },
+      "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
+      "authorization_still_valid": true,
+      "evidence": [
+        "提交前完整回归通过，远端已fetch且当前分支无分叉。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+      ],
+      "idempotency_key": "push-relocation-20261106-CB_XHS",
+      "operation_id": "push-20261106-relocation-cb_xhs",
+      "query_observation": null,
+      "recovery_required": false,
+      "status": "executing",
+      "target": "CB_XHS 当前 codex 开发分支",
+      "target_revision": "fe4341e634f70ec5a86fe5846614406eedb14490+authorized-worktree-20261106-relocation"
+    },
+    {
+      "attempt": {
+        "attempt_id": "64cc6305-af5e-46ea-bd72-6ba5d8e2ed0d",
+        "sequence": 1,
+        "started_at": "2026-11-06T11:33:13.790661+00:00"
+      },
+      "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
+      "authorization_still_valid": true,
+      "evidence": [
+        "提交前完整回归通过，远端已fetch且当前分支无分叉。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+      ],
+      "idempotency_key": "push-relocation-20261106-CB_DY",
+      "operation_id": "push-20261106-relocation-cb_dy",
+      "query_observation": null,
+      "recovery_required": false,
+      "status": "executing",
+      "target": "CB_DY 当前 codex 开发分支",
+      "target_revision": "eab569d063ae0657876dc00db75d6ad1e45399fe+authorized-worktree-20261106-relocation"
+    },
+    {
+      "attempt": {
+        "attempt_id": "2cf77605-678b-495a-afd7-9c567b1f710e",
+        "sequence": 1,
+        "started_at": "2026-11-06T11:33:13.790661+00:00"
+      },
+      "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
+      "authorization_still_valid": true,
+      "evidence": [
+        "提交前完整回归通过，远端已fetch且当前分支无分叉。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+      ],
+      "idempotency_key": "push-relocation-20261106-CB_MCP",
+      "operation_id": "push-20261106-relocation-cb_mcp",
+      "query_observation": null,
+      "recovery_required": false,
+      "status": "executing",
+      "target": "CB_MCP 当前 codex 开发分支",
+      "target_revision": "17d596b0e7d77017ceea6138602a4f0ae985458d+authorized-worktree-20261106-relocation"
+    }
+  ],
+  "overall_status": "blocked",
+  "revision": 34,
   "schema_version": 1,
   "task_id": "multiplatform-mcp",
   "title": "小红书 FastAPI 与 Fuxiaoyi MCP 重构整合",
@@ -310,7 +671,7 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/work/evidence/repository-baseline.json",
+          "path": "CB_MCP/work/evidence/repository-baseline.json",
           "sha256": "e330d4acd0817c17e2342220eca33df45d048e5bc4cc8ce5032f66d98c3bfee4",
           "summary": "拉取、基线与能力对比去敏记录"
         }
@@ -335,12 +696,12 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/docs/architecture/three-service-integration.md",
+          "path": "CB_MCP/docs/architecture/three-service-integration.md",
           "sha256": "7f5cda8a7d034fd6358c9decc91ccf61723107f60fcc5919650cb8f5545ff2fb",
           "summary": "用户选择后的三服务架构"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/architecture/platform-contracts.md",
+          "path": "CB_MCP/docs/architecture/platform-contracts.md",
           "sha256": "ae803d6322b7c718c5d329df31448ea033a16f9df9c16b1082e6cea5fa6937b4",
           "summary": "Exact fixed platform routes, field mapping and result contract"
         }
@@ -368,17 +729,17 @@
       ],
       "artifacts": [
         {
-          "path": "MoreCreator_By_xhs/applications/src/xhs/models.py",
-          "sha256": "18453b1e2ce3a55305c32af481737f1e037f2941adb6185a74a3b20068464b32",
-          "summary": "18 platform request models"
+          "path": "CB_XHS/applications/src/xhs/models.py",
+          "sha256": "a3eb3c6bc4b861e029a05fa7f04d31346d652a761a41d99966426ca4756bb082",
+          "summary": "18 platform request models；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "MoreCreator_By_xhs/applications/src/xhs/service.py",
-          "sha256": "ffbd64bc17e1955e233e04c1fa2fcdad927172c5f3aa4006d2dbd0a8c15184e7",
-          "summary": "Framework-independent business service"
+          "path": "CB_XHS/applications/src/xhs/service.py",
+          "sha256": "ba9b8d3beff42af4b2de1c7002d29593e8aad962d45ea86436207cc253c6e492",
+          "summary": "Framework-independent business service；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/xhs-implementation-report.md",
+          "path": "CB_MCP/work/evidence/xhs-implementation-report.md",
           "sha256": "115901073877ae16552e572f12b70c86528ff0420ae95fe60fbd36aff4953939",
           "summary": "Implementation and 93-test evidence"
         }
@@ -406,22 +767,22 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/server.py",
-          "sha256": "0bf2598dc4b10646e808a74107189b7627f2a9524bd2da496954afe83accb288",
-          "summary": "Official MCP tools and authenticated transports"
+          "path": "CB_MCP/src/creatorbridge/server.py",
+          "sha256": "b81486abd298bb26b59c22deb77e366d3b1cb7de8dbf3a09a9e37b688533dc53",
+          "summary": "Official MCP tools and authenticated transports；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_mcp.py",
-          "sha256": "bf8e0ad86efb07813f81ebc16764d63f1fe242b8ad142089ce9871c934615922",
-          "summary": "Actual stdio and loopback HTTP official client tests"
+          "path": "CB_MCP/tests/test_mcp.py",
+          "sha256": "6ad9d570ea882e956b5268167c80ce406b54d01ff88de87dc1cbdb7411722146",
+          "summary": "Actual stdio and loopback HTTP official client tests；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md",
+          "path": "CB_MCP/work/evidence/mcp-review-fixes.md",
           "sha256": "d40dae0b568d2f5530551f2cf0ab5a643eb740dd962567edcbdd52f87523546e",
           "summary": "Four final findings and 45 regression fixes"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/protocol.py",
+          "path": "CB_MCP/src/creatorbridge/protocol.py",
           "sha256": "f719b8cf6c8b02c136fc517822426422c456c7497b8d3c653ada91cb5d08331d",
           "summary": "Schema, handshake and notification boundary for safe stdio and HTTP"
         }
@@ -449,34 +810,34 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/service.py",
-          "sha256": "c9b1a08ca379d7ffa14b2b8e26f61566784572ad0e3979fa3f7e4e9c14aab205",
-          "summary": "Application orchestration"
+          "path": "CB_MCP/src/creatorbridge/service.py",
+          "sha256": "b632e0285a4cd5f0d1889372da57c21546dd9a8464731c0c225e19b881a04476",
+          "summary": "Application orchestration；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/storage.py",
-          "sha256": "b242578c50f2fc559e3fe368aa3b1959aac9c24bffaf793e9deb9f9dd43b8225",
+          "path": "CB_MCP/src/creatorbridge/storage.py",
+          "sha256": "407786ac0ba50c6a77596773b2928383365f46bb28f7a4faee9dbd9dc1068c44",
           "summary": "Encrypted SQLite and durable task state"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_service.py",
+          "path": "CB_MCP/tests/test_service.py",
           "sha256": "f2b7d3720bc10433878acf631f3299c6f986ddc786f3a4fcd85f2a85ea55fe8d",
           "summary": "MFA, idempotency, unknown outcomes and lifecycle regressions"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/mcp-review-fixes.md",
+          "path": "CB_MCP/work/evidence/mcp-review-fixes.md",
           "sha256": "d40dae0b568d2f5530551f2cf0ab5a643eb740dd962567edcbdd52f87523546e",
           "summary": "Four final findings and 45 regression fixes"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/login.py",
-          "sha256": "c7ffacbbc350bed7fa37eb3f8360470f0e3559e3234602f370d4507a94e90be3",
+          "path": "CB_MCP/src/creatorbridge/login.py",
+          "sha256": "2ae223f3fade7b5cfe1a95938fda4eeb7378b70358966feeadb4102efee868ab",
           "summary": "Encrypted confirmed credentials and recovery before binding"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_review_regressions.py",
-          "sha256": "0ff40904482140a4241431440dfe0bac91da70647e3f23b0b2ae11e3676a247d",
-          "summary": "47 regression cases for protocol and durable business state"
+          "path": "CB_MCP/tests/test_review_regressions.py",
+          "sha256": "3ac7d4c0d5dbcd9e7ea6c874b88a23207a0bc384f1555cb4c558239c397d10d9",
+          "summary": "47 regression cases for protocol and durable business state；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         }
       ],
       "depends_on": [
@@ -503,42 +864,42 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/README.md",
-          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
-          "summary": "Run instructions and actual limits"
+          "path": "CB_MCP/README.md",
+          "sha256": "dd9a4639b49cfc447b9f4980b8c604b87c3ccceac4082c7323aa0bbf07b1e753",
+          "summary": "Run instructions and actual limits；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/compose.yaml",
-          "sha256": "b73c566966904d19244b7702b3e90a672757bbbb4a4ed2651d86d1509fe52d47",
+          "path": "CB_MCP/compose.yaml",
+          "sha256": "7fadae9838afa0de1ed913ef972be7eda52298ca7fd26e7e74d219b224bace01",
           "summary": "Sibling three-service orchestration plus Redis"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_three_services.py",
-          "sha256": "cfac45f6f958424ad09b41cd4649c855082c1075fd785bf403b7c212f2127a50",
+          "path": "CB_MCP/tests/test_three_services.py",
+          "sha256": "b2aacd1b506ebe5a69c87ba04e85caec247bcdfa387cef202bbb66b4d982c832",
           "summary": "Actual MCP to real FastAPI adapters with substituted business"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/final-checks.json",
+          "path": "CB_MCP/work/evidence/final-checks.json",
           "sha256": "c36e4bce0191fad99fd972aa15cc9a3c48f43eb4d6cba99c06adad5e7eafb7d6",
           "summary": "Captured Fux final checks and XHS verification observations"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/testing.md",
-          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
+          "path": "CB_MCP/docs/testing.md",
+          "sha256": "06a8e703a88921ff49c109a4cceff319ac09fd7371e30ee2adc1f680842ca785",
           "summary": "Actual validation results and unverified live/Docker scope"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/independent-review.md",
+          "path": "CB_MCP/work/evidence/independent-review.md",
           "sha256": "b55aa979a14fc5ce9e2cb5241572f8a5957db9757a72eb0992489947e58b2505",
           "summary": "Independent reviews, fixes and scoped re-reviews"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/package-check.txt",
+          "path": "CB_MCP/work/evidence/package-check.txt",
           "sha256": "7f36c7480473c24c33d44db952858b592901009b3b27bd2003869074ea24582f",
           "summary": "Built wheel contents and final source identity"
         },
         {
-          "path": "Fuxiaoyi_Back/work/task-evaluations/multiplatform-mcp.json",
+          "path": "CB_MCP/work/task-evaluations/multiplatform-mcp.json",
           "sha256": "6802765616b982801b8c924a1c5cf035c392dc366dc9fd34ebb2a52393786f2b",
           "summary": "Local evaluation with unavailable cost metrics"
         }
@@ -568,27 +929,27 @@
       ],
       "artifacts": [
         {
-          "path": "MoreCreator_By_xhs/applications/src/xhs/client/login.py",
+          "path": "CB_XHS/applications/src/xhs/client/login.py",
           "sha256": "68f8e8064ddd23818cc1cbb192d200b5c318afcab8e9d05b8f71cc2797b3d2ed",
           "summary": "Framework independent real QR and official App verification protocol"
         },
         {
-          "path": "MoreCreator_By_xhs/tests/test_qr_login.py",
+          "path": "CB_XHS/tests/test_qr_login.py",
           "sha256": "d3bdca06de9c6feeb9db93258adf0165106f846cc1d1f7f241d489efa4d4cac7",
           "summary": "Eight new QR, verification and stable identity regressions"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/login.py",
-          "sha256": "c7ffacbbc350bed7fa37eb3f8360470f0e3559e3234602f370d4507a94e90be3",
+          "path": "CB_MCP/src/creatorbridge/login.py",
+          "sha256": "2ae223f3fade7b5cfe1a95938fda4eeb7378b70358966feeadb4102efee868ab",
           "summary": "Encrypted XHS state orchestration and confirmed credential recovery"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_xhs_login.py",
+          "path": "CB_MCP/tests/test_xhs_login.py",
           "sha256": "329aa71e81917654957276ae716d86331ef5d63966d262d0b660a46f77b9d08f",
           "summary": "QR/MFA/profile recovery and strict guest identity regressions"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/live-mcp-login.json",
+          "path": "CB_MCP/work/evidence/live-mcp-login.json",
           "sha256": "7988fd69ec08b9e65112c5f3ee493c6969177c6495f9b699e157c8b1b71699b4",
           "summary": "Redacted live and offline acceptance evidence"
         }
@@ -618,13 +979,13 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/work/evidence/live-mcp-login.json",
+          "path": "CB_MCP/work/evidence/live-mcp-login.json",
           "sha256": "7988fd69ec08b9e65112c5f3ee493c6969177c6495f9b699e157c8b1b71699b4",
           "summary": "Actual official MCP-to-platform login acceptance"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/testing.md",
-          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
+          "path": "CB_MCP/docs/testing.md",
+          "sha256": "06a8e703a88921ff49c109a4cceff319ac09fd7371e30ee2adc1f680842ca785",
           "summary": "Real login acceptance and remaining unverified writes"
         }
       ],
@@ -652,19 +1013,19 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/pyproject.toml",
+          "path": "CB_MCP/pyproject.toml",
           "sha256": "187496ff9b73b64ae653b6d658f3daf4644e4523056e734e0548cb64478d99c8",
           "summary": "CreatorBridge 0.2.0 package and CLI"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/config.py",
+          "path": "CB_MCP/src/creatorbridge/config.py",
           "sha256": "5350fe744ef469eb247a4e08757b86096e8b995d076c74bb3efb8f07905ee8a0",
           "summary": "Modern and legacy configuration compatibility"
         },
         {
-          "path": "Fuxiaoyi_Back/README.md",
-          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
-          "summary": "Bootstrap, management and MCP instructions"
+          "path": "CB_MCP/README.md",
+          "sha256": "dd9a4639b49cfc447b9f4980b8c604b87c3ccceac4082c7323aa0bbf07b1e753",
+          "summary": "Bootstrap, management and MCP instructions；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         }
       ],
       "depends_on": [
@@ -691,27 +1052,27 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/identity.py",
+          "path": "CB_MCP/src/creatorbridge/identity.py",
           "sha256": "79e55375fa9060fde2b1da730957be883e716f8ed66a73056d234d925ccbc376",
           "summary": "Identity and personal credential lifecycle"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/storage.py",
-          "sha256": "b242578c50f2fc559e3fe368aa3b1959aac9c24bffaf793e9deb9f9dd43b8225",
+          "path": "CB_MCP/src/creatorbridge/storage.py",
+          "sha256": "407786ac0ba50c6a77596773b2928383365f46bb28f7a4faee9dbd9dc1068c44",
           "summary": "Owner-scoped transactional repository"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_multiuser_mcp.py",
+          "path": "CB_MCP/tests/test_multiuser_mcp.py",
           "sha256": "ef035ce9e1609f8bb03a95ffb81a7764b00a2b497991d72a62f8d781a38f636c",
           "summary": "Two official clients and ownership checks"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-review.md",
+          "path": "CB_MCP/work/evidence/creatorbridge-review.md",
           "sha256": "f2a744d9039fcea1dddf89dca976af6b901906214084e7946ac717a7cbd9c872",
           "summary": "Independent findings and closure"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-migration.json",
+          "path": "CB_MCP/work/evidence/creatorbridge-migration.json",
           "sha256": "3d14e9de9eaf5b02c5c9473cd7e91e8ed0fb85bd2d7a231b3e73b0841a6477f5",
           "summary": "Real data copy migration and retained backup"
         }
@@ -740,32 +1101,32 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/web.py",
-          "sha256": "703cc1f655488e8fc8cfc1e455173cbfb5d47eec0512d0c7a98089e0a43d2d23",
-          "summary": "Management adapter shares application services"
+          "path": "CB_MCP/src/creatorbridge/web.py",
+          "sha256": "e4b83b811cc359ce7485205fac6d0988d8ac84b305b79956c7c3f3bd74bb131f",
+          "summary": "Management adapter shares application services；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/static/app.js",
-          "sha256": "21341ef3f76219dac014f43e03b528fc5781bb15a18b4d7ff3ab96d7f1d5c733",
-          "summary": "Functional management UI"
+          "path": "CB_MCP/src/creatorbridge/static/app.js",
+          "sha256": "0af3780c6e8a99b3125effa30c5c66e7325383cb1d75f68f2470d2a46a6dca84",
+          "summary": "Functional management UI；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-dashboard.png",
+          "path": "CB_MCP/work/evidence/creatorbridge-dashboard.png",
           "sha256": "3265b6b970729bd7aa96c15f4328e8667601e319d40cf1e7af1799bfa4c17a54",
           "summary": "Actual final administrator browser screenshot"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-user.png",
+          "path": "CB_MCP/work/evidence/creatorbridge-user.png",
           "sha256": "def778bf4bf05be834f096766f92f52a9d092f330f5f97b73be79f1b9eea091d",
           "summary": "Ordinary user independent space screenshot"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-live.json",
+          "path": "CB_MCP/work/evidence/creatorbridge-live.json",
           "sha256": "5e632d24292ac4d1bc0e940a0743190d9f039ba3a091e8d742ec843c5f4e1cdf",
           "summary": "Real account refresh, web isolation and restart"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/creatorbridge-checks.json",
+          "path": "CB_MCP/work/evidence/creatorbridge-checks.json",
           "sha256": "1f21ef4b0cbe73aa231a79075bbc18cf0b08b9027b08ff5e13b5af34109287fb",
           "summary": "375 passing tests and installed wheel validation"
         }
@@ -794,37 +1155,37 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/src/creatorbridge/platforms.py",
-          "sha256": "2340c8afa09f6307a3788d70d44cb89b635b6ed9a04b5305dbff8156598709f8",
-          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+          "path": "CB_MCP/src/creatorbridge/platforms.py",
+          "sha256": "b1791d44fe8e1ae189274a6053d362db595e6bc0aeb2578d7d17526b0d80a2b1",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/conftest.py",
+          "path": "CB_MCP/tests/conftest.py",
           "sha256": "70f1b8bcf4fc3d68468e7019314af26fdef0987e2200dab1dac52b069c100bdf",
           "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_platforms.py",
+          "path": "CB_MCP/tests/test_platforms.py",
           "sha256": "2c670b88749f8c50d10a8f775d844e0b807edcb56dcf4a68add851dc619a6354",
           "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_review_regressions.py",
-          "sha256": "0ff40904482140a4241431440dfe0bac91da70647e3f23b0b2ae11e3676a247d",
-          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+          "path": "CB_MCP/tests/test_review_regressions.py",
+          "sha256": "3ac7d4c0d5dbcd9e7ea6c874b88a23207a0bc384f1555cb4c558239c397d10d9",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_mcp.py",
-          "sha256": "bf8e0ad86efb07813f81ebc16764d63f1fe242b8ad142089ce9871c934615922",
-          "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
+          "path": "CB_MCP/tests/test_mcp.py",
+          "sha256": "6ad9d570ea882e956b5268167c80ce406b54d01ff88de87dc1cbdb7411722146",
+          "summary": "小红书发布 result 状态兼容、回归及本地只读核验；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "Fuxiaoyi_Back/tests/test_web.py",
+          "path": "CB_MCP/tests/test_web.py",
           "sha256": "3cae85acb04b99f084a4ea5f13c4891701fb0d835619144c5b30474b2c66dedf",
           "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/xhs-publish-result-fix.json",
+          "path": "CB_MCP/work/evidence/xhs-publish-result-fix.json",
           "sha256": "2a88f4db4283416562a70b0f2a6fe46d741652cd2509ad946920a350408bb935",
           "summary": "小红书发布 result 状态兼容、回归及本地只读核验"
         }
@@ -852,97 +1213,97 @@
       ],
       "artifacts": [
         {
-          "path": "Fuxiaoyi_Back/README.md",
-          "sha256": "95aa587031cf05bd66f996e2594a57639de8b3c2a69fb2697fe454827b853034",
+          "path": "CB_MCP/README.md",
+          "sha256": "dd9a4639b49cfc447b9f4980b8c604b87c3ccceac4082c7323aa0bbf07b1e753",
+          "summary": "当前运行源码、清理说明及回归证据；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
+        },
+        {
+          "path": "CB_MCP/.gitignore",
+          "sha256": "35ee06cfbad0fb3950093f8d8fd7dee26d402ddf83d9eff36971a82d2e0848f6",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/.gitignore",
-          "sha256": "61a9bbeb057d45928ad689a5ee618a9a5a8d8871ea436ddf888b7e913f63161e",
-          "summary": "当前运行源码、清理说明及回归证据"
-        },
-        {
-          "path": "Fuxiaoyi_Back/docs/architecture/three-service-integration.md",
+          "path": "CB_MCP/docs/architecture/three-service-integration.md",
           "sha256": "7f5cda8a7d034fd6358c9decc91ccf61723107f60fcc5919650cb8f5545ff2fb",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/architecture/platform-contracts.md",
+          "path": "CB_MCP/docs/architecture/platform-contracts.md",
           "sha256": "ae803d6322b7c718c5d329df31448ea033a16f9df9c16b1082e6cea5fa6937b4",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/docs/testing.md",
-          "sha256": "b9ee49b164d27044a3837d47e17a47dfdba800ed9c20fb2ab1a0c15d7bc07382",
+          "path": "CB_MCP/docs/testing.md",
+          "sha256": "06a8e703a88921ff49c109a4cceff319ac09fd7371e30ee2adc1f680842ca785",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/cleanup-baseline.json",
+          "path": "CB_MCP/work/evidence/cleanup-baseline.json",
           "sha256": "3f3c896f81401d812f016ef42a491e5ec42650f7b567c9170a54db308e87727c",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/cleanup-checks.json",
+          "path": "CB_MCP/work/evidence/cleanup-checks.json",
           "sha256": "36bd4f989e66e1897f3c60ba228b69806708aeb70ed9768fa866d7aba549aa9e",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/cleanup-package-checks.json",
+          "path": "CB_MCP/work/evidence/cleanup-package-checks.json",
           "sha256": "63881abf923a748381e8af8cb2800d8f58a67feda6a8f73455a9e44347d8d849",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "Fuxiaoyi_Back/work/evidence/cleanup-live-checks.json",
+          "path": "CB_MCP/work/evidence/cleanup-live-checks.json",
           "sha256": "b596834e0bba1df3619bc3b2edaf978481d08581740cf8667c3f795582caf465",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_By_xhs/Dockerfile",
-          "sha256": "ce5ed8f2536610b7e0bc3a10025a915e10d09d2bba72370c0b75803a701e068c",
+          "path": "CB_XHS/Dockerfile",
+          "sha256": "13f2e135d86347d8bb15acda3ec944e2fdbea49861f8b60c36b3388c1102e1de",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_By_xhs/.dockerignore",
+          "path": "CB_XHS/.dockerignore",
           "sha256": "996dc390d715507107cf11577a03be0fe5f1431ec12caa567917d82ec67daae1",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_By_xhs/README.md",
-          "sha256": "522f68dce2c88d6e25d5a59f7200bedba7381f4ee6c3b0546b2fe2ffc9b0cf70",
-          "summary": "当前运行源码、清理说明及回归证据"
+          "path": "CB_XHS/README.md",
+          "sha256": "011df170ba81aeccbb12446317d72478be4c3d42bf8c833b9c5703782bbfafa3",
+          "summary": "当前运行源码、清理说明及回归证据；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "MoreCreator_By_xhs/applications/src/xhs/client/sign.py",
+          "path": "CB_XHS/applications/src/xhs/client/sign.py",
           "sha256": "401b867c34ee34d178d60acc841ff8a8884dca500343b7deabec223f2d2a5e24",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_By_xhs/tests/test_contract.py",
-          "sha256": "e1af089ed832954cefad8802a88de689a78b86899a9ba4e087be1607431bceb2",
-          "summary": "当前运行源码、清理说明及回归证据"
+          "path": "CB_XHS/tests/test_contract.py",
+          "sha256": "713a53b5111326f6f20cdeb8bef0877d9543b5b1593226951153a010cad5e7d1",
+          "summary": "当前运行源码、清理说明及回归证据；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "MoreCreator_by_douyin_v260418/Dockerfile",
+          "path": "CB_DY/Dockerfile",
           "sha256": "6377bab9dbb3c7d12ab5bef51445a0a9193984506ec0b809b9bd1b2844e3a843",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_by_douyin_v260418/README.md",
-          "sha256": "737ea0f28a3e156fe2ead1310e263b0483a758e1410f6175f8fcc8b22db88ba2",
-          "summary": "当前运行源码、清理说明及回归证据"
+          "path": "CB_DY/README.md",
+          "sha256": "0d79db91bb05d3d85e90f94b30a22cb7b0947e671d838b8b056aacd05678fc78",
+          "summary": "当前运行源码、清理说明及回归证据；2026-10-29互动增量后复核当前文件，三服务全量回归478项通过"
         },
         {
-          "path": "MoreCreator_by_douyin_v260418/applications/src/douyin/core/common.py",
+          "path": "CB_DY/applications/src/douyin/core/common.py",
           "sha256": "5fa4547f2c1a15dcba61da1d9c7f3572c518ae650f3979626f1325c89cc7ffdb",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_by_douyin_v260418/applications/src/douyin/core/bd.py",
+          "path": "CB_DY/applications/src/douyin/core/bd.py",
           "sha256": "fd21e3a8b4198f63394ec4dda85bc9466f6da18ed4477855c124bc68343e3630",
           "summary": "当前运行源码、清理说明及回归证据"
         },
         {
-          "path": "MoreCreator_by_douyin_v260418/libs/redis_client.py",
+          "path": "CB_DY/libs/redis_client.py",
           "sha256": "2106a813a4e24bc51cbb2ad1391d48b6cb4d2b56f4522fa67d02f1fb40fdbf86",
           "summary": "当前运行源码、清理说明及回归证据"
         }
@@ -952,8 +1313,353 @@
       "required": true,
       "status": "completed",
       "title": "删除旧Java及全项目冗余代码"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-14",
+          "evidence": [
+            "已核实两平台官方源码协议、请求/回执/分页；设计沿用已批准的手动管理页和按需MCP，不包含自动回复。",
+            "证据：work/evidence/interactions-validation.md；原始个人响应仅在忽略目录.local/live-e2e，不进入公开进度。"
+          ],
+          "status": "passed",
+          "summary": "已核实两平台官方源码协议、请求/回执/分页；设计沿用已批准的手动管理页和按需MCP，不包含自动回复。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_MCP/docs/architecture/interactions.md",
+          "sha256": "ee7485f8a482e96f5267445324b40a6f05aa606504cee514f53a844fa61b4452",
+          "summary": "互动设计、调用契约和当前真实验收边界"
+        },
+        {
+          "path": "CB_MCP/work/research/interactions-20261029/douyin/PROTOCOL-NOTES.md",
+          "sha256": "e4cc0d4f0ce8dd98129b6fa6408d5527837160495bff27ec0d35cbc6ffb23c52",
+          "summary": "抖音官方SDK与真实只读协议证据"
+        },
+        {
+          "path": "CB_MCP/work/research/interactions-20261029/xhs/protocol.md",
+          "sha256": "f1263b5253b28ebf846ba8d178436f018ea0376999ee6c8a555d947d9d7a1ee5",
+          "summary": "小红书官方SDK、加密ACK及验证拦截证据"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-14",
+      "required": true,
+      "status": "completed",
+      "title": "Verify interaction protocols and design"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-15",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-217/read-acceptance-summary.json",
+            ".local/live-e2e/e2e-20261106-xhs-217/comment-ui-summary.json"
+          ],
+          "status": "unverified",
+          "summary": "小红书217已定位旧签名并修复；真实MCP/HTTP/管理页读取3篇笔记、1主评论与1楼中楼通过。用户本轮明确暂不发送，真实评论发送仍未验收。抖音原有读取证据保持适用。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_MCP/src/creatorbridge/interactions.py",
+          "sha256": "2f44fac2150aff128b339010df59f4f0973826f6044b576e1b3fb5de5bb0ebab",
+          "summary": "账号归属和互动共用服务"
+        },
+        {
+          "path": "CB_MCP/src/creatorbridge/interaction_tools.py",
+          "sha256": "314323df8560fafd360efb5b3e86ef9398de1a706aa1e74b76c99d3620c8cc0e",
+          "summary": "8个互动MCP工具"
+        },
+        {
+          "path": "CB_MCP/src/creatorbridge/interaction_web.py",
+          "sha256": "721d68cbd4ce9da530ae645b6223c21d4fbabcf02a40be0a4ba42e40768b6894",
+          "summary": "共用身份及CSRF的互动管理接口"
+        },
+        {
+          "path": "CB_MCP/tests/test_interactions.py",
+          "sha256": "47f48a60bbe6f36c4c5ce32f79b0e394b4174a6063d68b772b3aae1f50ee63d6",
+          "summary": "37项互动协议及隔离恢复测试"
+        },
+        {
+          "path": "CB_XHS/tests/test_interactions.py",
+          "sha256": "93cb55d54d393da8cc6367e70cbd1b69d1a976517cde31462cd19e0b3fd02b45",
+          "summary": "XHS官方协议及回执离线回归"
+        }
+      ],
+      "depends_on": [
+        "U-14"
+      ],
+      "id": "U-15",
+      "required": true,
+      "status": "awaiting_verification",
+      "title": "Implement shared comment operations"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-16",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-receipts/acceptance-summary.json"
+          ],
+          "status": "unverified",
+          "summary": "小红书真实3会话均返回昵称，TEST唯一客户端UUID经原生历史匹配；新增get_reply历史补确认将原unknown条件更新为succeeded，MCP/HTTP一致，新增平台发送0次。原始即时502触发点无法追溯、已补安全诊断。抖音0会话仍缺样本。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_MCP/src/creatorbridge/interaction_platforms.py",
+          "sha256": "5731e3c78d4f7674f4c854d970c2462158e0042232ba387431344e4b11660075",
+          "summary": "两平台互动归一化与保守结果判定"
+        },
+        {
+          "path": "CB_MCP/src/creatorbridge/interaction_storage.py",
+          "sha256": "f0d0b0f47f8f90dc067e7480d527bebfed829859020f02d025022fbd9913f96c",
+          "summary": "加密会话上下文和持久发送幂等记录"
+        },
+        {
+          "path": "CB_DY/applications/src/douyin/core/im_protocol.py",
+          "sha256": "b417041f797dbea268b6a791a8fbb8a6e3dc84793871a7c9b97f297b5e16547d",
+          "summary": "抖音session-auth protobuf协议"
+        },
+        {
+          "path": "CB_DY/applications/src/douyin/core/im_security.py",
+          "sha256": "571341137ec817ef6b182af1e0a7c47304dda297059f5c96e0b139fbca8afbf6",
+          "summary": "已真实只读验证的ECDSA/CSR身份令牌获取"
+        },
+        {
+          "path": "CB_XHS/applications/src/xhs/client/im.py",
+          "sha256": "a94f12878e77da06a5b2a73b9130e06a3c3544f15714949e4ab5dae256f197d3",
+          "summary": "XHS protobuf/RSA发送及ACK确认"
+        }
+      ],
+      "depends_on": [
+        "U-14"
+      ],
+      "id": "U-16",
+      "required": true,
+      "status": "awaiting_verification",
+      "title": "Implement existing direct-message operations"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-17",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-217/read-acceptance-summary.json",
+            ".local/live-e2e/e2e-20261106-xhs-217/comment-ui-summary.json"
+          ],
+          "status": "blocked",
+          "summary": "最新小红书214、MCP173项回归与两仓库Ruff通过。小红书真实MCP/HTTP/网页评论只读闭环通过，新增发送0。全部平台真实回复、有数据的连续分页和抖音私信样本仍未完成；小红书实际评论发送按本轮用户要求暂不执行。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_MCP/work/evidence/interactions-validation.md",
+          "sha256": "d502d21749caec7a8f0d129ff43ca7fab6a714bb9a837213564b2886b65b3959",
+          "summary": "去敏回归、评审、真实只读结果及未验收项"
+        },
+        {
+          "path": "CB_MCP/tests/browser_interactions.cjs",
+          "sha256": "c86f7ce886fe05d8c82bc6880475a5f5efcc803b82439286924f3275e8e59fff",
+          "summary": "实际DOM评论/私信、无账号及未知恢复测试"
+        },
+        {
+          "path": "CB_MCP/work/evidence/interactions-browser.png",
+          "sha256": "bd6a55711ee93d3c5e46cc5b0ca62449062e484daf764b5b2caae2176d36897f",
+          "summary": "真实浏览器管理页截图"
+        },
+        {
+          "path": "CB_MCP/src/creatorbridge/static/app.js",
+          "sha256": "0af3780c6e8a99b3125effa30c5c66e7325383cb1d75f68f2470d2a46a6dca84",
+          "summary": "管理页评论与私信选择、阅读、逐条回复和状态查询"
+        },
+        {
+          "path": "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+          "sha256": "7171501c9912602d51eeb0412e5264d0c5618cf197a6d1ff218f9e7d68f0e14b",
+          "summary": "2026-11-06真实HTTP/MCP、浏览器和三仓库回归；明确扫码与真实发送缺口；2026-11-06复验当前产物；2026-11-06复验当前产物；2026-11-06复验当前产物"
+        }
+      ],
+      "depends_on": [
+        "U-15",
+        "U-16"
+      ],
+      "id": "U-17",
+      "required": true,
+      "status": "blocked",
+      "title": "Verify integrated interaction workflows"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-18",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-receipts/schema-summary.json",
+            ".local/live-e2e/e2e-20261106-xhs-receipts/ui-summary.json"
+          ],
+          "status": "passed",
+          "summary": "真实单变量对照false无info、true有info.nickname；修复后MCP/HTTP均3个昵称，实际浏览器渲染3个。"
+        },
+        {
+          "criterion_id": "AC-19",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-receipts/acceptance-summary.json",
+            "小红书203项、MCP173项、浏览器替身回归均通过。"
+          ],
+          "status": "passed",
+          "summary": "回归先失败再通过；精确UUID与发送者/接收者/正文/类型/时间/唯一性匹配才补确认。真实原unknown变succeeded，消息ID匹配，MCP/HTTP相同；发送次数前后均1。原始即时502无法追溯已明确披露。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_XHS/applications/src/xhs/service.py",
+          "sha256": "ba9b8d3beff42af4b2de1c7002d29593e8aad962d45ea86436207cc253c6e492",
+          "summary": "完整会话资料与无敏感信息的发送阶段诊断"
+        },
+        {
+          "path": "CB_XHS/tests/test_interactions.py",
+          "sha256": "93cb55d54d393da8cc6367e70cbd1b69d1a976517cde31462cd19e0b3fd02b45",
+          "summary": "昵称参数与安全诊断回归"
+        },
+        {
+          "path": "CB_MCP/src/creatorbridge/interactions.py",
+          "sha256": "2f44fac2150aff128b339010df59f4f0973826f6044b576e1b3fb5de5bb0ebab",
+          "summary": "共享应用服务的即时及已有未知私信历史补确认"
+        },
+        {
+          "path": "CB_MCP/tests/test_interactions.py",
+          "sha256": "47f48a60bbe6f36c4c5ce32f79b0e394b4174a6063d68b772b3aae1f50ee63d6",
+          "summary": "精确匹配、反例、无重发及MCP/HTTP接口回归"
+        },
+        {
+          "path": "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+          "sha256": "7171501c9912602d51eeb0412e5264d0c5618cf197a6d1ff218f9e7d68f0e14b",
+          "summary": "真实昵称与补确认结果及历史证据边界"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-18",
+      "required": true,
+      "status": "completed",
+      "title": "Fix Xiaohongshu conversation names and uncertain send receipts"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-20",
+          "evidence": [
+            "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+            ".local/live-e2e/e2e-20261106-xhs-217/context-comparison-summary.json",
+            ".local/live-e2e/e2e-20261106-xhs-217/read-acceptance-summary.json",
+            ".local/live-e2e/e2e-20261106-xhs-217/comment-ui-summary.json"
+          ],
+          "status": "passed",
+          "summary": "先失败后修复；全量214+173项通过。恢复登录后真实MCP/HTTP/网页3笔记、1主评论、1楼中楼通过，昵称与父子关系正常，原生has_more=false，390px无溢出。评论/私信新增发送0，临时权限清理。非空连续分页、实际评论发送和镜像重建未执行。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_XHS/applications/src/xhs/client/browser_sign.py",
+          "sha256": "bb818cff96e8ee0a3f96d32b181ea19d888554658bb5c119053c0a27d3cb2e9b",
+          "summary": "按Cookie隔离的官网签名捕获，业务发送前中止"
+        },
+        {
+          "path": "CB_XHS/applications/runtime.py",
+          "sha256": "9f92fb08ed2f326d8fef7dae63f7bdee1a4b18796fd0ad3aaf03fe876c0d6524",
+          "summary": "评论签名路由及现有外部签名覆盖"
+        },
+        {
+          "path": "CB_XHS/applications/config.py",
+          "sha256": "d297289ffa0d087c578cadc00bcec3a5eedc97ec4f41e52c96095b786614ddd5",
+          "summary": "浏览器路径与上下文数量配置"
+        },
+        {
+          "path": "CB_XHS/tests/test_browser_signing.py",
+          "sha256": "ef1b876efdb9e2880ed52a163e7730e91d598be020fb6bd74dfe74d0748958bb",
+          "summary": "真实浏览器边界与签名路由回归"
+        },
+        {
+          "path": "CB_XHS/requirements.txt",
+          "sha256": "25e49e91ebfba099c09d82931638805bae954590a9efec8ef2c5e645065c5e4d",
+          "summary": "Playwright依赖"
+        },
+        {
+          "path": "CB_XHS/Dockerfile",
+          "sha256": "13f2e135d86347d8bb15acda3ec944e2fdbea49861f8b60c36b3388c1102e1de",
+          "summary": "容器Chromium安装，镜像尚未重建"
+        },
+        {
+          "path": "CB_XHS/.env.example",
+          "sha256": "f1ea45bda58fe0da9c4ec364c620b885cb304cdf801146631f7713731dc0a430",
+          "summary": "浏览器配置示例"
+        },
+        {
+          "path": "CB_XHS/README.md",
+          "sha256": "011df170ba81aeccbb12446317d72478be4c3d42bf8c833b9c5703782bbfafa3",
+          "summary": "签名运行方式、依赖与验收边界"
+        },
+        {
+          "path": "CB_MCP/work/evidence/interactions-e2e-20261106.md",
+          "sha256": "7171501c9912602d51eeb0412e5264d0c5618cf197a6d1ff218f9e7d68f0e14b",
+          "summary": "217根因和只读闭环验收证据"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-19",
+      "required": true,
+      "status": "completed",
+      "title": "Fix comment signing and verify Xiaohongshu read-only comment workflow"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-21",
+          "evidence": [
+            "CB_MCP/docs/testing/relocation-20261106.md",
+            "私密证据：CB_MCP/.local/relocation-20261106/runtime-verification.json 与 browser-verification.json。"
+          ],
+          "status": "passed",
+          "summary": "三仓库53/51/152个文件基线一致；117/214/185个不同测试通过；原账号/密钥/回执保留；管理页真实浏览器通过。"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "CB_MCP/docs/testing/relocation-20261106.md",
+          "sha256": "848a604634da54bef0791e88c867d22fae714be75b2b0173067844434a43f8f7",
+          "summary": "迁移完整性、数据保留、服务恢复、回归与真实管理页验收。"
+        }
+      ],
+      "depends_on": [],
+      "id": "U-20",
+      "required": true,
+      "status": "completed",
+      "title": "统一目录并验证迁移后服务与数据"
+    },
+    {
+      "acceptance_results": [
+        {
+          "criterion_id": "AC-22",
+          "evidence": [],
+          "status": "unverified",
+          "summary": "提交前测试、暂存审阅及远端同步核对；待执行正常推送。"
+        }
+      ],
+      "artifacts": [],
+      "depends_on": [
+        "U-20"
+      ],
+      "id": "U-21",
+      "required": true,
+      "status": "in_progress",
+      "title": "提交并推送三个仓库的授权改动"
     }
   ],
-  "updated_at": "2026-10-28T08:54:40.167206+00:00"
+  "updated_at": "2026-11-06T11:33:13.790661+00:00"
 }
 ```

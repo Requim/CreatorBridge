@@ -13,6 +13,7 @@ from pydantic import Field, ValidationError
 from .config import Settings
 from .errors import DomainError
 from .identity import principal_scope
+from .interaction_tools import register_interaction_tools
 from .models import MediaKind, Platform, PublishInput
 from .protocol import protect_http, safe_stdio_server
 from .service import Application
@@ -124,6 +125,12 @@ def create_server(settings: Settings, application: Application | None = None) ->
                     "image_publish": True,
                     "video_publish": True,
                     "video_cover_required": True,
+                    "comments_read": True,
+                    "comments_reply": True,
+                    "messages_read": True,
+                    "messages_reply": True,
+                    "messages_existing_single_chat_only": True,
+                    "messages_security_credentials_required": True,
                 },
                 "xhs": {
                     "cookie_bind": True,
@@ -133,6 +140,12 @@ def create_server(settings: Settings, application: Application | None = None) ->
                     "image_publish": True,
                     "video_publish": True,
                     "account_schema_live_verified": True,
+                    "comments_read": True,
+                    "comments_reply": True,
+                    "messages_read": True,
+                    "messages_reply": True,
+                    "messages_existing_single_chat_only": True,
+                    "platform_verification_may_be_required": True,
                 },
             }
         }
@@ -211,6 +224,7 @@ def create_server(settings: Settings, application: Application | None = None) ->
         """查询批次及各账号发布结果；unknown 绝不自动重试。"""
         return app().get_task(task_id)
 
+    register_interaction_tools(server, app)
     return server
 
 

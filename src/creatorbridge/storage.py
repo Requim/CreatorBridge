@@ -41,7 +41,7 @@ IDENTITY_SCHEMA = (
 BUSINESS_SCHEMA = (
     """CREATE TABLE IF NOT EXISTS accounts (
         id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), platform TEXT NOT NULL,
-        external_id TEXT NOT NULL, nickname TEXT NOT NULL, credentials TEXT NOT NULL, status TEXT NOT NULL,
+        external_id TEXT NOT NULL, nickname TEXT NOT NULL, avatar_url TEXT, credentials TEXT NOT NULL, status TEXT NOT NULL,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
         UNIQUE(user_id,platform,external_id), UNIQUE(user_id,id))""",
     """CREATE TABLE IF NOT EXISTS materials (
@@ -66,7 +66,7 @@ BUSINESS_SCHEMA = (
     "CREATE INDEX IF NOT EXISTS materials_owner ON materials(user_id,created_at)",
     "CREATE INDEX IF NOT EXISTS tasks_owner ON tasks(user_id,created_at)",
 )
-ACCOUNT_FIELDS = "id,platform,external_id,nickname,status,created_at,updated_at"
+ACCOUNT_FIELDS = "id,platform,external_id,nickname,avatar_url,status,created_at,updated_at"
 MATERIAL_FIELDS = "id,name,url,kind,created_at"
 LOGIN_FIELDS = "id,platform,status,created_at,updated_at"
 
@@ -110,6 +110,8 @@ class Store:
                 db.execute("DROP INDEX IF EXISTS jobs_status")
             for statement in BUSINESS_SCHEMA:
                 db.execute(statement)
+            if "avatar_url" not in {row["name"] for row in db.execute("PRAGMA table_info(accounts)")}:
+                db.execute("ALTER TABLE accounts ADD COLUMN avatar_url TEXT")
             if legacy:
                 for table in tables:
                     fields = [r["name"] for r in db.execute(f"PRAGMA table_info({table}_legacy)")]
@@ -121,7 +123,7 @@ class Store:
                     db.execute(f"DROP TABLE {table}_legacy")
             if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                 raise DomainError("migration_failed", "数据归属迁移校验失败，原数据已保留")
-            db.execute("PRAGMA user_version=2")
+            db.execute("PRAGMA user_version=3")
 
     @contextmanager
     def _transaction(self):
@@ -176,14 +178,14 @@ class Store:
             raise DomainError("not_found", f"{description}不存在")
         return dict(row)
 
-    def save_account(self, platform, external_id, nickname, credentials):
+    def save_account(self, platform, external_id, nickname, credentials, *, avatar_url=None):
         user_id, now = self._user_id(), timestamp()
         with self._transaction() as db:
             row = db.execute(
                 """INSERT INTO accounts
-                (id,user_id,platform,external_id,nickname,credentials,status,created_at,updated_at)
-                VALUES(?,?,?,?,?,?,'active',?,?) ON CONFLICT(user_id,platform,external_id) DO UPDATE SET
-                nickname=excluded.nickname,credentials=excluded.credentials,
+                (id,user_id,platform,external_id,nickname,avatar_url,credentials,status,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,'active',?,?) ON CONFLICT(user_id,platform,external_id) DO UPDATE SET
+                nickname=excluded.nickname,avatar_url=excluded.avatar_url,credentials=excluded.credentials,
                 status='active',updated_at=excluded.updated_at RETURNING id""",
                 (
                     identifier("account"),
@@ -191,6 +193,7 @@ class Store:
                     platform,
                     external_id,
                     nickname,
+                    avatar_url,
                     self._encrypt(credentials),
                     now,
                     now,

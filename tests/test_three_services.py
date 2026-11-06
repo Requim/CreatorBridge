@@ -17,8 +17,8 @@ from test_mcp import running_http
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOS = {
-    "douyin": Path(os.environ.get("FUX_TEST_DOUYIN_REPO", ROOT.parent / "MoreCreator_by_douyin_v260418")),
-    "xhs": Path(os.environ.get("FUX_TEST_XHS_REPO", ROOT.parent / "MoreCreator_By_xhs")),
+    "douyin": Path(os.environ.get("FUX_TEST_DOUYIN_REPO", ROOT.parent / "CB_DY")),
+    "xhs": Path(os.environ.get("FUX_TEST_XHS_REPO", ROOT.parent / "CB_XHS")),
 }
 
 

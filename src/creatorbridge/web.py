@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from .errors import DomainError
 from .identity import principal_scope
+from .interaction_web import register_interaction_routes
 from .models import MaterialInput, Platform, PublishInput
 
 COOKIE = "creatorbridge_session"
@@ -154,6 +155,7 @@ def create_management_app(server):
             yield principal
 
     auth = Depends(authenticated)
+    register_interaction_routes(web, application, auth)
 
     @web.get("/")
     async def home():
@@ -311,7 +313,7 @@ class WebSecurity:
                         (b"referrer-policy", b"no-referrer"),
                         (
                             b"content-security-policy",
-                            b"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+                            b"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https: http:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
                         ),
                     ]
                 )

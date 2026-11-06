@@ -1,6 +1,6 @@
 # CreatorBridge
 
-多用户创作者工作台与 MCP 服务，统一编排抖音、小红书的账号、登录、素材与发布任务。提供管理网页及官方 MCP SDK 的 **Streamable HTTP / stdio** 入口，两种入口复用应用服务与权限检查。
+多用户创作者工作台与 MCP 服务，统一编排抖音、小红书的账号、登录、素材、发布任务与评论／私信互动。提供管理网页及官方 MCP SDK 的 **Streamable HTTP / stdio** 入口，两种入口复用应用服务与权限检查。
 
 每位用户拥有独立账号池、素材、扫码会话和任务。管理员负责开通/停用用户，也只能操作自己的业务数据。网页以密码和会话 Cookie 登录；AI 客户端使用用户在网页创建的个人 API Key。
 
@@ -21,7 +21,7 @@ flowchart LR
 要求 Python 3.12+，推荐 uv。平台仓库各自还需要 Node.js，按其 README 安装依赖并分别启动。
 
 ```powershell
-cd E:\Program\Fuxiaoyi_Back
+cd E:\Program\CreatorBridge\CB_MCP
 uv sync --frozen --extra dev
 Copy-Item .env.example .env
 .venv\Scripts\creatorbridge.exe keygen
@@ -33,7 +33,7 @@ Copy-Item .env.example .env
 .venv\Scripts\creatorbridge.exe bootstrap --username admin
 ```
 
-已有部署继续使用原数据库与密钥。首次升级会在事务中将原账号、素材、登录及任务归属初始管理员（固定内部 ID `local`），保留原资源 ID 和加密内容；升级前停服务并用 SQLite backup 保存完整数据库。迁移失败回滚，不清空或自动重建数据。仓库路径仍为 `Fuxiaoyi_Back`，Python 包、命令和产品名已更名为 CreatorBridge。
+已有部署继续使用原数据库与密钥。首次升级会在事务中将原账号、素材、登录及任务归属初始管理员（固定内部 ID `local`），保留原资源 ID 和加密内容；升级前停服务并用 SQLite backup 保存完整数据库。迁移失败回滚，不清空或自动重建数据。三个独立仓库统一放在 `E:\Program\CreatorBridge` 下：`CB_MCP`、`CB_DY`、`CB_XHS`。移动已有环境后，执行 `uv sync --frozen --extra dev` 修复本地包安装与命令入口，并核对外部客户端配置中的绝对路径。
 
 ```powershell
 # 在本仓库目录启动，加载当前目录 .env
@@ -61,6 +61,16 @@ Copy-Item .env.example .env
 | `register_material` / `list_materials` | 登记、列出平台可下载的 HTTP(S) 素材 URL |
 | `search_topics` | 按账号查询平台话题 |
 | `publish_content` / `get_task` | 创建持久发布批次、查询各账号结果 |
+| `list_content` / `list_comments` / `list_comment_replies` | 查自己的作品、评论及楼中楼 |
+| `reply_comment` | 按账号、作品及评论 ID 回复文本 |
+| `list_conversations` / `list_messages` | 查已有单人私信会话和历史；不标已读 |
+| `reply_message` / `get_reply` | 回复已有会话、查询持久化回复状态 |
+
+管理页“评论与私信”与 MCP 共用互动服务。回复参数为 `request` 对象，评论使用 `account_id, content_id, comment_id, text, idempotency_key`，私信使用 `account_id, conversation_id, text, idempotency_key`。私信目标必须先通过 `list_conversations` 取得；Cookie、会话票据及安全令牌由服务端保存，Agent 只使用账号和会话 ID。抖音私信最多 500 个 UTF-16 字符，小红书最多 1000 个。
+
+发送前保存记录；同键同参数返回原结果，同键不同参数拒绝。结果为 `sending/succeeded/failed/unknown`；超时、取消、回执不完整或发送中重启归为 `unknown`，不会自动重发。用 `get_reply` 查记录，并先在平台核对未知结果。互动功能不会定时读取或自动生成回复。
+
+2026-10-29 只读联调：抖音作品／评论／会话查询及私信安全令牌获取成功，但账号没有私信会话，历史缺少真实样本；小红书初次成功读取 3 个会话、14 条历史消息，随后评论请求触发 HTTP 461、验证类型 124，需要在官方平台完成安全验证。两个平台的真实回复尚未发送，不能以离线测试代替线上发送验收。详见 [互动协议与边界](docs/architecture/interactions.md) 和 [当前任务进度](work/task-progress/multiplatform-mcp.md)。
 
 `login_start(platform="xhs")` 返回 `qrcode_format="url"` 的二维码内容，客户端可将 `qrcode` 编码成图片供用户扫描。若 `login_poll` 返回 `verification_required` 和新的 `qrcode`，需要同一个已登录的小红书 App 完成安全验证（当前支持官方 `verifyType=124`），之后继续轮询。这种安全验证二维码约一分钟失效，应及时展示并持续轮询。抖音仍返回原二维码图像数据。两平台确认扫码后先加密保存凭证，账号查询暂时失败时保留 `account_pending` 状态；再次轮询会直接重试账号查询，重启和二维码过期也不会丢失已确认凭证。只有账号查询成功才保存有效账号并公开 `confirmed`；完成扫码或验证本身不代表账号查询成功。其他风控类型明确失败，不自动跳过验证。
 
@@ -91,7 +101,7 @@ stdio 还在入口约束握手顺序：首次 initialize 成功响应并收到 i
 
 ## 三服务 Compose
 
-当前项目位于 `E:\Program\Fuxiaoyi_Back`，同级须存在 `MoreCreator_by_douyin_v260418` 和 `MoreCreator_By_xhs` 的重构代码。
+当前项目位于 `E:\Program\CreatorBridge\CB_MCP`，同级须存在 `CB_DY` 和 `CB_XHS` 的重构代码。
 
 在 `.env` 配置 `CREATORBRIDGE_SECRET_KEY` 和 `PLATFORM_API_PASSWORD` 后：
 

@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "file": "official-captcha.js",
+      "url": "https://fe-static.xhscdn.com/formula-static/redcaptcha/captcha/fd63badb56513f0a9769899303e89cd7.js",
+      "local_sha256": "fd63badb56513f0a9769899303e89cd74447b728df76721d658545600ef4b5e9"
+    },
+    {
+      "file": "official-vendor-dynamic.js",
+      "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/vendor-dynamic.52d502a7.js",
+      "local_sha256": "c6f7286a1ff7319c7f8511151e6477bd030fba771d9145461426620f688f0014"
+    },
+    {
+      "file": "official-index.js",
+      "url": "https://fe-static.xhscdn.com/formula-static/xhs-pc-web/public/resource/js/index.68456468.js",
+      "local_sha256": "d015c02be9ab3f884919572c1e0761d73026b66b9075206a74f0aca7185134c4"
+    }
+  ]
+}

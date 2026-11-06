@@ -180,7 +180,7 @@ async def test_stateless_http_notifications_do_not_leak_to_sdk_debug_logs(settin
             response = await client.post(
                 url, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers=headers
             )
-            assert response.status_code == 200 and len(response.json()["result"]["tools"]) == 13
+            assert response.status_code == 200 and len(response.json()["result"]["tools"]) == 21
     captured = capsys.readouterr()
     assert SECRET not in caplog.text + captured.out + captured.err
 

@@ -2,6 +2,7 @@
 
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -19,6 +20,14 @@ ENDPOINTS = {
         "login_poll": "/api/douyin/check_qrcode",
         "login_send_code": "/api/douyin/send_verify_code",
         "login_verify_code": "/api/douyin/verify_code",
+        "interaction_content": "/api/douyin/comments_aweme_list",
+        "interaction_comments": "/api/douyin/comments_list",
+        "interaction_replies": "/api/douyin/comment_replies",
+        "interaction_reply_comment": "/api/douyin/reply_comment",
+        "interaction_conversations": "/api/douyin/conversations",
+        "interaction_messages": "/api/douyin/messages",
+        "interaction_reply_message": "/api/douyin/reply_message",
+        "interaction_security": "/api/douyin/im_security",
     },
     "xhs": {
         "login_start": "/api/xhs/login_qr_code",
@@ -29,12 +38,47 @@ ENDPOINTS = {
         "topics": "/api/xhs/get_suggest_topic",
         "publish_image": "/api/xhs/create_images_note",
         "publish_video": "/api/xhs/create_note",
+        "interaction_content": "/api/xhs/note_list",
+        "interaction_comments": "/api/xhs/comment_list",
+        "interaction_replies": "/api/xhs/comment_replies",
+        "interaction_reply_comment": "/api/xhs/comment_user",
+        "interaction_conversations": "/api/xhs/conversations",
+        "interaction_messages": "/api/xhs/messages",
+        "interaction_reply_message": "/api/xhs/reply_message",
     },
 }
 
 
 def zero(value):
     return not isinstance(value, bool) and value in (0, "0")
+
+
+def account_avatar(platform: Platform, user: dict[str, Any]) -> str | None:
+    fields = (
+        ("avatar_medium", "avatar_larger", "avatar_thumb", "avatar_url")
+        if platform == "douyin"
+        else ("imageb", "images", "avatar")
+    )
+    for field in fields:
+        value = user.get(field)
+        urls = value.get("url_list", []) if isinstance(value, dict) else [value]
+        if not isinstance(urls, list):
+            continue
+        for url in urls:
+            if not isinstance(url, str) or not url.strip():
+                continue
+            url = url.strip()
+            try:
+                parsed = urlsplit(url)
+                if (
+                    parsed.scheme in {"http", "https"}
+                    and parsed.hostname
+                    and not (parsed.username or parsed.password)
+                ):
+                    return url
+            except ValueError:
+                continue
+    return None
 
 
 def check_success(platform: Platform, data: dict[str, Any]):
@@ -128,7 +172,11 @@ class CreatorClients:
                 and isinstance(nickname, str)
                 and nickname.strip()
             ):
-                return {"external_id": str(uid), "nickname": nickname}
+                return {
+                    "external_id": str(uid),
+                    "nickname": nickname,
+                    "avatar_url": account_avatar(platform, user),
+                }
         raise PlatformError("invalid_account_profile", f"{platform} 账号响应缺少有效 ID 或昵称")
 
     async def search_topics(self, platform: Platform, credentials: dict, keyword: str):

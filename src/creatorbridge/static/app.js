@@ -7,6 +7,7 @@
     accounts: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
     materials: "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18",
     send: "m22 2-7 20-4-9-9-4z M22 2 11 13",
+    message: "M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5a8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z",
     key: "M15.5 7.5a4 4 0 1 1-5.7 5.7L3 20v2h4v-3h3l3.3-3.3 M15.5 7.5h.01",
     users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M23 21v-2a4 4 0 0 0-3-3.87 M17 3.13a4 4 0 0 1 0 7.75",
     shield: "m12 3 9 4v5c0 5-9 9-9 9s-9-4-9-9V7z m-4 9 3 3 5-6",
@@ -65,6 +66,7 @@
     accounts: { title: "平台账号", eyebrow: "CONNECTED ACCOUNTS", description: "连接你的平台账号，让创作抵达更多人。" },
     materials: { title: "素材库", eyebrow: "CONTENT LIBRARY", description: "整理每一份好素材，为下一次创作做好准备。" },
     tasks: { title: "发布与任务", eyebrow: "PUBLISH & TASKS", description: "从准备到发布，每一步进展都清晰可见。" },
+    interactions: { title: "评论与私信", eyebrow: "COMMENTS & MESSAGES", description: "查看互动上下文，回复每一份关心。" },
     keys: { title: "API 密钥", eyebrow: "API & INTEGRATIONS", description: "将你的创作空间连接到支持 MCP 的应用。" },
     users: { title: "用户管理", eyebrow: "USER MANAGEMENT", description: "为创作者开通独立空间，管理账号的使用权限。" }
   };
@@ -79,6 +81,15 @@
   }
   const platformName = (platform) => ({ douyin: "抖音", xhs: "小红书" }[platform] || String(platform || "平台"));
   function platformLogo(platform) { return el("span", { class: `platform-logo ${platform === "douyin" ? "douyin-logo" : "xhs-logo"}`, "aria-hidden": "true", text: platform === "douyin" ? "♪" : "小红书" }); }
+  function accountAvatar(account) {
+    const fallback = platformLogo(account.platform);
+    const url = safeUrl(account.avatar_url);
+    if (!url) return fallback;
+    const image = el("img", { class: "account-avatar", alt: `${account.nickname || "账号"}的头像`, width: 38, height: 38, referrerpolicy: "no-referrer" });
+    image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
+    image.src = url;
+    return image;
+  }
   function date(value, short = false) {
     if (!value) return "—";
     const parsed = new Date(value);
@@ -199,17 +210,109 @@
     if (name === "users") $("page-actions").append(button("创建用户", openUser, "primary", "plus"));
     const version = ++state.renderVersion;
     $("view-content").replaceChildren(loading()); $("view-content").setAttribute("aria-busy", "true");
-    const resources = { overview: ["accounts", "materials", "tasks"], accounts: ["accounts"], materials: ["materials"], tasks: ["tasks", "accounts"], keys: ["keys"], users: ["users"] }[name];
+    const resources = { overview: ["accounts", "materials", "tasks"], accounts: ["accounts"], materials: ["materials"], tasks: ["tasks", "accounts"], interactions: ["accounts"], keys: ["keys"], users: ["users"] }[name];
     try {
       const results = await Promise.all(resources.map((key) => api(`/api/${key}`)));
       if (version !== state.renderVersion || !state.user) return;
       resources.forEach((key, i) => { state[key] = Array.isArray(results[i][key]) ? results[i][key] : []; });
       if (resources.includes("accounts")) updateAccountCount();
-      $("view-content").replaceChildren({ overview: renderOverview, accounts: renderAccounts, materials: renderMaterials, tasks: renderTasks, keys: renderKeys, users: renderUsers }[name]());
+      $("view-content").replaceChildren({ overview: renderOverview, accounts: renderAccounts, materials: renderMaterials, tasks: renderTasks, interactions: renderInteractions, keys: renderKeys, users: renderUsers }[name]());
     } catch (error) {
       if (version !== state.renderVersion || !state.user) return;
       $("view-content").replaceChildren(el("div", { class: "error-state", role: "alert" }, el("span", {}, icon("alert")), el("div", {}, el("h3", { text: "暂时没有载入成功" }), el("p", { text: error.message }), button("重新载入", () => navigate(name), "secondary small", "refresh"))));
     } finally { if (version === state.renderVersion) $("view-content").setAttribute("aria-busy", "false"); }
+  }
+  function renderInteractions() {
+    if (!state.accounts.length) return empty("先连接平台账号", "连接抖音或小红书账号后，即可查看评论与私信。", "message", button("连接账号", openLogin, "primary"));
+    const version = state.renderVersion, session = state.sessionVersion;
+    let sequence = 0, selected = null;
+    const account = makeSelect(state.accounts.map(a => [a.id, `${a.nickname} · ${a.platform === "douyin" ? "抖音" : "小红书"}`]), { id: "interaction-account" });
+    const mode = makeSelect([["comments", "作品评论"], ["messages", "私信会话"]], { id: "interaction-mode" });
+    const list = el("div", { class: "interaction-list" }), detail = el("div", { class: "interaction-detail" }), composer = el("div", { class: "interaction-composer" });
+    const valid = ticket => state.user && session === state.sessionVersion && version === state.renderVersion && ticket === sequence;
+    const query = (path, values) => api(`/api/interactions/${path}?${new URLSearchParams(values)}`);
+    function reset() { sequence++; selected = null; list.replaceChildren(); detail.replaceChildren(); composer.replaceChildren(); read.textContent = mode.value === "comments" ? "读取作品" : "读取会话"; }
+    function pagination(container, result, action) {
+      if (result.next_cursor !== null && result.next_cursor !== undefined && result.has_more !== false) container.append(button(result.has_more === null ? "尝试下一页" : "下一页", () => action(result.next_cursor), "secondary small", "arrow"));
+    }
+    async function loadRoots(cursor = "") {
+      const ticket = ++sequence, aid = account.value, kind = mode.value;
+      selected = null; composer.replaceChildren(); detail.replaceChildren(); list.replaceChildren(loading());
+      try {
+        const result = await query(kind === "comments" ? "content" : "conversations", { account_id: aid, cursor });
+        if (!valid(ticket)) return;
+        list.replaceChildren();
+        if (!result.items.length) list.append(el("p", { class: "muted", text: kind === "comments" ? "这一页没有作品。" : "这一页没有私信会话。" }));
+        result.items.forEach(item => {
+          const title = kind === "comments" ? (item.title || item.id) : (item.peer_name || item.peer_id || item.id);
+          list.append(el("article", { class: "interaction-root" }, button(title, () => loadDetail(item), "secondary"),
+            el("small", { class: "muted", text: kind === "comments" ? `${item.comment_count ?? 0} 条评论` : (item.last_message || "查看历史消息") })));
+        });
+        pagination(list, result, loadRoots);
+      } catch (error) { if (valid(ticket)) list.replaceChildren(el("p", { class: "form-error", role: "alert", text: error.message })); }
+    }
+    async function loadDetail(item, cursor = "", parent = null) {
+      const ticket = ++sequence, aid = account.value, kind = mode.value;
+      selected = item; composer.replaceChildren(); detail.replaceChildren(loading());
+      try {
+        const values = kind === "comments" ? { account_id: aid, content_id: item.id, xsec_token: item.xsec_token || "", cursor } : { account_id: aid, conversation_id: item.id, cursor };
+        if (parent) values.comment_id = parent.id;
+        const result = await query(kind === "comments" ? (parent ? "comment-replies" : "comments") : "messages", values);
+        if (!valid(ticket)) return;
+        detail.replaceChildren(el("h3", { text: kind === "comments" ? (item.title || "作品评论") : (item.peer_name || "私信消息") }));
+        if (parent) detail.append(button("返回评论", () => loadDetail(item), "secondary small"));
+        if (!result.items.length) detail.append(el("p", { class: "muted", text: "这一页没有消息。" }));
+        result.items.forEach(row => {
+          const actions = el("div", { class: "interaction-row-actions" });
+          if (kind === "comments") {
+            actions.append(button("回复", () => compose(row), "secondary small"));
+            if (!parent && row.reply_count > 0) actions.append(button(`查看 ${row.reply_count} 条回复`, () => loadDetail(item, "", row), "secondary small"));
+          }
+          detail.append(el("article", { class: "interaction-message" }, el("strong", { text: row.author?.nickname || row.sender_id || "用户" }),
+            el("p", { class: "interaction-text", text: row.text || (row.type !== undefined ? `[${row.type} 类型消息]` : "") }), actions));
+        });
+        if (kind === "messages") detail.append(button("回复此会话", () => compose(null), "primary", "send"));
+        pagination(detail, result, next => loadDetail(item, next, parent));
+      } catch (error) { if (valid(ticket)) detail.replaceChildren(el("p", { class: "form-error", role: "alert", text: error.message })); }
+    }
+    function compose(comment) {
+      const ticket = sequence, aid = account.value, item = selected, kind = mode.value;
+      let key = crypto.randomUUID(), record = null, inFlight = false;
+      const text = el("textarea", { id: "interaction-reply", rows: 4, maxLength: 1000, required: true, placeholder: "写下回复…" });
+      const feedback = el("p", { role: "status", class: "interaction-result" });
+      const check = button("查询回复状态", async () => {
+        if (!record?.id || !valid(ticket)) return;
+        await busy(check, async () => { const result = await api(`/api/interactions/replies/${encodeURIComponent(record.id)}`); if (valid(ticket)) showResult(result); });
+      }, "secondary small");
+      check.hidden = true;
+      function showResult(result) {
+        record = result; check.hidden = false;
+        const labels = { succeeded: "回复已发送", unknown: "结果待确认，可查询回复状态；此记录不会自动重发。", sending: "正在发送，可查询回复状态。", failed: result.error?.message || "平台未接受此回复。" };
+        feedback.textContent = labels[result.status] || "请查询回复状态。";
+        text.readOnly = true; send.disabled = true;
+      }
+      const send = button("发送回复", null, "primary", "send", { type: "submit" });
+      const form = el("form", {}, el("h3", { text: comment ? `回复 ${comment.author?.nickname || "评论"}` : `回复 ${item.peer_name || "此会话"}` }),
+        comment ? el("blockquote", { class: "interaction-text", text: comment.text }) : null,
+        field("回复内容", text), feedback, el("div", { class: "interaction-row-actions" }, send, check));
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (inFlight || record || !text.value.trim() || !valid(ticket)) return;
+        inFlight = true; send.disabled = true;
+        const payload = { account_id: aid, text: text.value, idempotency_key: key, ...(kind === "comments" ? { content_id: item.id, comment_id: comment.id } : { conversation_id: item.id }) };
+        try {
+          const result = await api(`/api/interactions/${kind === "comments" ? "reply-comment" : "reply-message"}`, { method: "POST", body: payload });
+          if (valid(ticket)) showResult(result);
+        } catch (error) {
+          if (valid(ticket)) { feedback.textContent = `${error.message} 再次点击将核对原请求，不会创建另一条回复。`; send.disabled = false; }
+        } finally { inFlight = false; }
+      });
+      composer.replaceChildren(form); text.focus();
+    }
+    const read = button("读取作品", () => loadRoots(), "primary", "refresh");
+    account.addEventListener("change", reset); mode.addEventListener("change", reset);
+    return el("div", {}, panel("互动账号", "选择账号和互动类型，读取后逐条回复。", el("div", { class: "interaction-controls" }, field("平台账号", account), field("互动类型", mode), read)),
+      el("div", { class: "interaction-columns" }, panel("作品与会话", "", list), panel("互动内容", "", detail)), composer);
   }
   function updateAccountCount() { $("nav-account-count").textContent = state.accounts.length; $("nav-account-count").hidden = !state.accounts.length; }
   function metric(label, value, subtitle, iconName, kind = "") {
@@ -245,7 +348,7 @@
           if (session !== state.sessionVersion) return;
           state.accounts = state.accounts.map((x) => x.id === a.id ? account : x); draw(); toast("账号状态已更新。");
         }), "refresh");
-        return el("tr", {}, td(el("div", { class: "account-cell" }, platformLogo(a.platform), el("div", {}, el("strong", { class: "row-primary", text: a.nickname || "未命名账号" }), el("span", { class: "row-secondary", text: `平台 ID · ${a.external_id || "—"}` })))), td(platformName(a.platform)), td(statusBadge(a.status)), td(el("span", { class: "muted", text: date(a.updated_at) })), td(el("div", { class: "cell-actions" }, refresh)));
+        return el("tr", {}, td(el("div", { class: "account-cell" }, accountAvatar(a), el("div", {}, el("strong", { class: "row-primary", text: a.nickname || "未命名账号" }), el("span", { class: "row-secondary", text: `平台 ID · ${a.external_id || "—"}` })))), td(platformName(a.platform)), td(statusBadge(a.status)), td(el("span", { class: "muted", text: date(a.updated_at) })), td(el("div", { class: "cell-actions" }, refresh)));
       })) : empty("没有找到匹配的账号", "试试其他昵称或平台名称。", "search", null, true));
     };
     search.addEventListener("input", draw); draw();

@@ -35,7 +35,7 @@
 
 ## 小红书
 
-在 `E:\Program\MoreCreator_By_xhs` 执行其 README 的 pytest、Ruff 与 Node 签名检查。测试覆盖原 18 条路由、新增 5 条登录/身份路由、参数来源、multipart/URL、正文签名一致、分片与轮询、资源和生命周期。新增验证还覆盖匿名 Cookie 创建、471/124 二次扫码、缺失凭证拒绝、访客/未知身份标志拒绝和已确认凭证恢复。
+在 `E:\Program\CreatorBridge\CB_XHS` 执行其 README 的 pytest、Ruff 与 Node 签名检查。测试覆盖原 18 条路由、新增 5 条登录/身份路由、参数来源、multipart/URL、正文签名一致、分片与轮询、资源和生命周期。新增验证还覆盖匿名 Cookie 创建、471/124 二次扫码、缺失凭证拒绝、访客/未知身份标志拒绝和已确认凭证恢复。
 
 ## 真实 MCP 登录验收
 

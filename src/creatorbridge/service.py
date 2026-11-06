@@ -3,6 +3,7 @@
 from .config import Settings
 from .errors import DomainError, PlatformError
 from .identity import IdentityService
+from .interactions import InteractionService
 from .login import LoginFlow
 from .models import MaterialInput, Platform, PublishInput
 from .platforms import CreatorClients
@@ -15,6 +16,7 @@ class Application:
     def __init__(self, settings: Settings, store: Store, clients: CreatorClients, *, lease=None):
         self.settings, self.store, self.clients = settings, store, clients
         self.identity = IdentityService(store)
+        self.interactions = InteractionService(store, clients)
         self.logins = LoginFlow(settings, store, clients)
         self.worker = PublishWorker(settings, store, clients)
         self._lease = lease if lease is not None else RuntimeLease(store.path)
@@ -45,6 +47,7 @@ class Application:
                 self._lease.acquire()
                 self._lease_acquired = True
             try:
+                self.interactions.records.recover()
                 self.worker.start()
                 self._started = True
             except BaseException:
@@ -74,7 +77,13 @@ class Application:
             raise DomainError("invalid_cookie", "请提供有效 Cookie")
         credentials = {"cookie": cookie}
         profile = await self.clients.account_info(platform, credentials)
-        return self.store.save_account(platform, profile["external_id"], profile["nickname"], credentials)
+        return self.store.save_account(
+            platform,
+            profile["external_id"],
+            profile["nickname"],
+            credentials,
+            avatar_url=profile.get("avatar_url"),
+        )
 
     async def refresh_account(self, account_id: str):
         account = self.store.get_account(account_id)
@@ -88,7 +97,11 @@ class Application:
         if profile["external_id"] != account["external_id"]:
             raise DomainError("account_identity_changed", "凭证返回了不同账号，请重新绑定")
         return self.store.save_account(
-            account["platform"], profile["external_id"], profile["nickname"], credentials
+            account["platform"],
+            profile["external_id"],
+            profile["nickname"],
+            credentials,
+            avatar_url=profile.get("avatar_url"),
         )
 
     def register_material(self, name: str, url: str, kind: str):

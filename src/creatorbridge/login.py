@@ -159,7 +159,13 @@ class LoginFlow:
         credentials = state["confirmed_credentials"]
         platform = self.store.get_login(login_id)["platform"]
         profile = await self.clients.account_info(platform, credentials)
-        account = self.store.save_account(platform, profile["external_id"], profile["nickname"], credentials)
+        account = self.store.save_account(
+            platform,
+            profile["external_id"],
+            profile["nickname"],
+            credentials,
+            avatar_url=profile.get("avatar_url"),
+        )
         state["account_id"] = account["id"]
         self.store.update_login(login_id, "confirmed", state)
         return self._public(login_id)

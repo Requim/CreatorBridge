@@ -25,7 +25,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
   douyin:
-    build: ../MoreCreator_by_douyin_v260418
+    build: ../CB_DY
     environment:
       HOST: 0.0.0.0
       PORT: 8009
@@ -46,7 +46,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
   xhs:
-    build: ../MoreCreator_By_xhs
+    build: ../CB_XHS
     environment:
       HOST: 0.0.0.0
       PORT: 8010

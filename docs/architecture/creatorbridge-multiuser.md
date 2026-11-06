@@ -26,4 +26,4 @@ CreatorBridge 在一个实例中为每个用户提供独立的账号池、素材
 
 ## 恢复与交付
 
-仓库名为 CreatorBridge，本机工作目录仍为 `E:/Program/Fuxiaoyi_Back`，同级 Compose 引用继续使用该目录布局。源码仅保留当前 Python 服务，历史 Java 可从 Git 历史查询。新部署不复用旧 MySQL、Redis 或 OBS；抖音异步上传所需 Redis 由 Compose 单独创建。实际端口、启动方式、初始管理员创建与兼容配置在 README 说明。
+仓库名为 CreatorBridge，本机工作目录为 `E:/Program/CreatorBridge/CB_MCP`，同级 `CB_DY`、`CB_XHS` 为 Compose 构建目录。源码仅保留当前 Python 服务，历史 Java 可从 Git 历史查询。新部署不复用旧 MySQL、Redis 或 OBS；抖音异步上传所需 Redis 由 Compose 单独创建。实际端口、启动方式、初始管理员创建与兼容配置在 README 说明。

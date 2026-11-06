@@ -1,11 +1,11 @@
 {
   "mcpServers": {
     "CreatorBridge": {
-      "command": "E:\\Program\\Fuxiaoyi_Back\\.venv\\Scripts\\creatorbridge.exe",
+      "command": "E:\\Program\\CreatorBridge\\CB_MCP\\.venv\\Scripts\\creatorbridge.exe",
       "args": ["stdio"],
       "env": {
         "CREATORBRIDGE_SECRET_KEY": "REPLACE_WITH_PERSISTENT_FERNET_KEY",
-        "CREATORBRIDGE_DATABASE": "E:\\Program\\Fuxiaoyi_Back\\.local\\fuxiaoyi.sqlite3",
+        "CREATORBRIDGE_DATABASE": "E:\\Program\\CreatorBridge\\CB_MCP\\.local\\fuxiaoyi.sqlite3",
         "CREATORBRIDGE_STDIO_USER_ID": "local",
         "CREATORBRIDGE_DOUYIN_URL": "http://127.0.0.1:8009",
         "CREATORBRIDGE_XHS_URL": "http://127.0.0.1:8010",

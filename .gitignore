@@ -32,3 +32,13 @@ work/*.py
 work/briefs/
 work/task-progress/.*.lock
 work/task-progress/*proposal.json
+# Local browser operations, downloaded upstream bundles and transient evaluations.
+work/*.cjs
+work/*evaluation*.json
+work/interaction-progress-state.json
+work/research/**/*.js
+work/research/**/*.html
+work/research/**/module-index.json
+work/research/**/evidence.json
+work/research/**/protobuf-schema.*
+work/research/**/protobuf-selected-source.txt
