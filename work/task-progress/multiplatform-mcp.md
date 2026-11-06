@@ -1,8 +1,8 @@
 # 小红书 FastAPI 与 Fuxiaoyi MCP 重构整合
 
 - 任务标识：`multiplatform-mcp`
-- 修订版本：`34`
-- 最近更新：`2026-11-06T11:33:13.790661+00:00`
+- 修订版本：`38`
+- 最近更新：`2026-11-06T11:41:21.152180+00:00`
 - 目标：在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。 Extend both platforms with comment and existing-DM viewing/replies through management web and MCP, preserving user/account isolation. 将三个仓库迁至 E:/Program/CreatorBridge/CB_XHS、CB_DY、CB_MCP，验证后分别提交并推送当前开发分支。
 
 ## 当前状态
@@ -75,7 +75,7 @@
 | `U-18` Fix Xiaohongshu conversation names and uncertain send receipts | 是 | 已完成 | 无 | CB_XHS/applications/src/xhs/service.py, CB_XHS/tests/test_interactions.py, CB_MCP/src/creatorbridge/interactions.py, CB_MCP/tests/test_interactions.py, CB_MCP/work/evidence/interactions-e2e-20261106.md | AC-18=通过, AC-19=通过 |
 | `U-19` Fix comment signing and verify Xiaohongshu read-only comment workflow | 是 | 已完成 | 无 | CB_XHS/applications/src/xhs/client/browser_sign.py, CB_XHS/applications/runtime.py, CB_XHS/applications/config.py, CB_XHS/tests/test_browser_signing.py, CB_XHS/requirements.txt, CB_XHS/Dockerfile, CB_XHS/.env.example, CB_XHS/README.md, CB_MCP/work/evidence/interactions-e2e-20261106.md | AC-20=通过 |
 | `U-20` 统一目录并验证迁移后服务与数据 | 是 | 已完成 | 无 | CB_MCP/docs/testing/relocation-20261106.md | AC-21=通过 |
-| `U-21` 提交并推送三个仓库的授权改动 | 是 | 进行中 | U-20 | 尚未产出 | AC-22=未验证 |
+| `U-21` 提交并推送三个仓库的授权改动 | 是 | 已完成 | U-20 | CB_MCP/docs/testing/relocation-20261106.md | AC-22=通过 |
 
 ## 阻塞与未决事项
 
@@ -85,7 +85,6 @@
 
 ## 下一步
 
-- 完成三个仓库暂存审阅、提交、正常推送并核对远端HEAD；更新同一进度记录。
 - 本轮小红书只读评论验收已完成；真实评论发送按用户要求暂不执行，日后获得明确目标与授权再验证。
 - 补充有数据的连续评论/私信分页样本及抖音已有单聊样本，再完成全部平台互动验收。
 - 未来自然发生的发送保留安全诊断并验证即时ACK；不重发已有TEST。
@@ -120,13 +119,14 @@
 - `2026-11-06T09:47:53.006636+00:00` 用户要求诊断昵称及已发送无回执；完成参数修复、只读历史补确认和安全日志，真实验证成功，不再发送消息。：原生A/B证明complete=false省略昵称。历史已含本次精确UUID；旧查询只读缓存导致unknown无法恢复。保留严格ACK验证，避免用HTTP或业务code0虚假报成功。
 - `2026-11-06T11:04:42.795127+00:00` 217单变量诊断指向旧签名；仅评论使用官网请求捕获并在发送前中止，业务仍由现有HTTP传输发送。用户最终要求本轮只读，已实际完成评论读取闭环。：官网当前运行时签名可以读取，本地旧签名同请求触发217；不再把反复扫码当作修复。实际评论发送与非空连续分页不作完成声明。
 - `2026-11-06T11:32:17.450978+00:00` 按用户要求迁至统一目录并提交推送全部当前改动。：本轮原文：把这三个目录分别改成CreatorBridge/CB_XHS、CB_DY、CB_MCP；迁移完毕后，提交并推送一下代码。沿用现有分支与远端，不部署、不发送平台消息。旧抖音目录只余空隐藏目录，清理此前被自动审批拒绝；不重试递归删除。
+- `2026-11-06T11:41:21.152180+00:00` 迁移收尾补齐三个虚拟环境启动与激活脚本的路径修复，并复核全部回归和数据。：保留原依赖版本，从本机离线缓存重装命令入口包；停服后完成，恢复原端口。117/214/185个测试全部通过，三个环境依赖检查通过，真实管理页与业务数据再次核对一致，无新增平台发送。
 
 ## 外部操作账目
 
 - `xhs-test-20261106-conversation2` 小红书会话2（尾号0094bd）发送一条TEST [succeeded] idempotency=`xhs-e2e-20261106-conversation2-TEST-v1`
-- `push-20261106-relocation-cb_xhs` CB_XHS 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_XHS`
-- `push-20261106-relocation-cb_dy` CB_DY 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_DY`
-- `push-20261106-relocation-cb_mcp` CB_MCP 当前 codex 开发分支 [executing] idempotency=`push-relocation-20261106-CB_MCP`
+- `push-20261106-relocation-cb_xhs` CB_XHS 当前 codex 开发分支 [succeeded] idempotency=`push-relocation-20261106-CB_XHS`
+- `push-20261106-relocation-cb_dy` CB_DY 当前 codex 开发分支 [succeeded] idempotency=`push-relocation-20261106-CB_DY`
+- `push-20261106-relocation-cb_mcp` CB_MCP 当前 codex 开发分支 [succeeded] idempotency=`push-relocation-20261106-CB_MCP`
 
 <!-- goal-delivery-progress:authoritative-json:v1 -->
 ```json
@@ -547,11 +547,19 @@
       "reason": "本轮原文：把这三个目录分别改成CreatorBridge/CB_XHS、CB_DY、CB_MCP；迁移完毕后，提交并推送一下代码。沿用现有分支与远端，不部署、不发送平台消息。旧抖音目录只余空隐藏目录，清理此前被自动审批拒绝；不重试递归删除。",
       "summary": "按用户要求迁至统一目录并提交推送全部当前改动。",
       "timestamp": "2026-11-06T11:32:17.450978+00:00"
+    },
+    {
+      "affected_units": [
+        "U-20",
+        "U-21"
+      ],
+      "reason": "保留原依赖版本，从本机离线缓存重装命令入口包；停服后完成，恢复原端口。117/214/185个测试全部通过，三个环境依赖检查通过，真实管理页与业务数据再次核对一致，无新增平台发送。",
+      "summary": "迁移收尾补齐三个虚拟环境启动与激活脚本的路径修复，并复核全部回归和数据。",
+      "timestamp": "2026-11-06T11:41:21.152180+00:00"
     }
   ],
   "goal": "在 E:/Program 同级重构小红书平台并以 Python 重写 Fuxiaoyi MCP，整合已重构的抖音服务，交付实际协议验证、测试及部署文档。 继续从 MCP 入口完成真实平台扫码登录和账号查询验收。 将 MCP 产品更名 CreatorBridge，增加同实例用户隔离和共用应用服务的管理网页。 Extend both platforms with comment and existing-DM viewing/replies through management web and MCP, preserving user/account isolation. 将三个仓库迁至 E:/Program/CreatorBridge/CB_XHS、CB_DY、CB_MCP，验证后分别提交并推送当前开发分支。",
   "next_steps": [
-    "完成三个仓库暂存审阅、提交、正常推送并核对远端HEAD；更新同一进度记录。",
     "本轮小红书只读评论验收已完成；真实评论发送按用户要求暂不执行，日后获得明确目标与授权再验证。",
     "补充有数据的连续评论/私信分页样本及抖音已有单聊样本，再完成全部平台互动验收。",
     "未来自然发生的发送保留安全诊断并验证即时ACK；不重发已有TEST。",
@@ -592,67 +600,103 @@
     },
     {
       "attempt": {
-        "attempt_id": "415281e1-53e4-44d8-a5d1-a9f03e913272",
-        "sequence": 1,
-        "started_at": "2026-11-06T11:33:13.790661+00:00"
+        "attempt_id": "f9c0a6e4-94f8-41b3-bf7d-30dad9b62b82",
+        "sequence": 2,
+        "started_at": "2026-11-06T11:37:01.028796+00:00"
       },
       "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
       "authorization_still_valid": true,
       "evidence": [
         "提交前完整回归通过，远端已fetch且当前分支无分叉。",
-        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "首次直连推送失败后先查询远端，确认未应用；改用现有系统代理准备正常重试，不修改全局网络设置。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "CB_XHS codex/fastapi-decoupling 提交并正常推送；本地及远端HEAD均为 fcaf0fbfc0f88446b653313f0139f9b2da8b5c3b。"
       ],
       "idempotency_key": "push-relocation-20261106-CB_XHS",
       "operation_id": "push-20261106-relocation-cb_xhs",
-      "query_observation": null,
+      "query_observation": {
+        "attempt_id": "f9c0a6e4-94f8-41b3-bf7d-30dad9b62b82",
+        "attempt_sequence": 2,
+        "evidence": [
+          "git ls-remote origin refs/heads/codex/fastapi-decoupling 与 git rev-parse HEAD 一致。"
+        ],
+        "observed_at": "2026-11-06T11:37:35.807978+00:00",
+        "status": "applied",
+        "summary": "CB_XHS codex/fastapi-decoupling 提交并正常推送；本地及远端HEAD均为 fcaf0fbfc0f88446b653313f0139f9b2da8b5c3b。"
+      },
       "recovery_required": false,
-      "status": "executing",
+      "status": "succeeded",
       "target": "CB_XHS 当前 codex 开发分支",
       "target_revision": "fe4341e634f70ec5a86fe5846614406eedb14490+authorized-worktree-20261106-relocation"
     },
     {
       "attempt": {
-        "attempt_id": "64cc6305-af5e-46ea-bd72-6ba5d8e2ed0d",
-        "sequence": 1,
-        "started_at": "2026-11-06T11:33:13.790661+00:00"
+        "attempt_id": "ac1f7ac7-87a7-4a88-a040-f4896688b24a",
+        "sequence": 2,
+        "started_at": "2026-11-06T11:37:01.028796+00:00"
       },
       "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
       "authorization_still_valid": true,
       "evidence": [
         "提交前完整回归通过，远端已fetch且当前分支无分叉。",
-        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "首次直连推送失败后先查询远端，确认未应用；改用现有系统代理准备正常重试，不修改全局网络设置。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "CB_DY codex/fastapi-decoupling 提交并正常推送；本地及远端HEAD均为 12486bf436bd32587195cace2274fe4b012a3175。"
       ],
       "idempotency_key": "push-relocation-20261106-CB_DY",
       "operation_id": "push-20261106-relocation-cb_dy",
-      "query_observation": null,
+      "query_observation": {
+        "attempt_id": "ac1f7ac7-87a7-4a88-a040-f4896688b24a",
+        "attempt_sequence": 2,
+        "evidence": [
+          "git ls-remote origin refs/heads/codex/fastapi-decoupling 与 git rev-parse HEAD 一致。"
+        ],
+        "observed_at": "2026-11-06T11:37:35.807978+00:00",
+        "status": "applied",
+        "summary": "CB_DY codex/fastapi-decoupling 提交并正常推送；本地及远端HEAD均为 12486bf436bd32587195cace2274fe4b012a3175。"
+      },
       "recovery_required": false,
-      "status": "executing",
+      "status": "succeeded",
       "target": "CB_DY 当前 codex 开发分支",
       "target_revision": "eab569d063ae0657876dc00db75d6ad1e45399fe+authorized-worktree-20261106-relocation"
     },
     {
       "attempt": {
-        "attempt_id": "2cf77605-678b-495a-afd7-9c567b1f710e",
-        "sequence": 1,
-        "started_at": "2026-11-06T11:33:13.790661+00:00"
+        "attempt_id": "8080bc38-0015-4e4c-932a-96771a25d938",
+        "sequence": 2,
+        "started_at": "2026-11-06T11:37:01.028796+00:00"
       },
       "authorization": "用户明确要求：迁移完毕后，提交并推送一下代码。",
       "authorization_still_valid": true,
       "evidence": [
         "提交前完整回归通过，远端已fetch且当前分支无分叉。",
-        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。"
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "首次直连推送失败后先查询远端，确认未应用；改用现有系统代理准备正常重试，不修改全局网络设置。",
+        "开始本次已授权正常推送；若结果未知，先查询远端，不强制推送。",
+        "CB_MCP codex/mcp-service 提交并正常推送；本地及远端HEAD均为 a167dceeda66fef086dae5e0b372615dbf11e27f。"
       ],
       "idempotency_key": "push-relocation-20261106-CB_MCP",
       "operation_id": "push-20261106-relocation-cb_mcp",
-      "query_observation": null,
+      "query_observation": {
+        "attempt_id": "8080bc38-0015-4e4c-932a-96771a25d938",
+        "attempt_sequence": 2,
+        "evidence": [
+          "git ls-remote origin refs/heads/codex/mcp-service 与 git rev-parse HEAD 一致。"
+        ],
+        "observed_at": "2026-11-06T11:37:35.807978+00:00",
+        "status": "applied",
+        "summary": "CB_MCP codex/mcp-service 提交并正常推送；本地及远端HEAD均为 a167dceeda66fef086dae5e0b372615dbf11e27f。"
+      },
       "recovery_required": false,
-      "status": "executing",
+      "status": "succeeded",
       "target": "CB_MCP 当前 codex 开发分支",
       "target_revision": "17d596b0e7d77017ceea6138602a4f0ae985458d+authorized-worktree-20261106-relocation"
     }
   ],
   "overall_status": "blocked",
-  "revision": 34,
+  "revision": 38,
   "schema_version": 1,
   "task_id": "multiplatform-mcp",
   "title": "小红书 FastAPI 与 Fuxiaoyi MCP 重构整合",
@@ -1622,7 +1666,8 @@
           "criterion_id": "AC-21",
           "evidence": [
             "CB_MCP/docs/testing/relocation-20261106.md",
-            "私密证据：CB_MCP/.local/relocation-20261106/runtime-verification.json 与 browser-verification.json。"
+            "私密证据：CB_MCP/.local/relocation-20261106/runtime-verification.json 与 browser-verification.json。",
+            "最终入口/激活脚本旧路径零残留；CB_MCP/.local/relocation-20261106/environment-verification.json。"
           ],
           "status": "passed",
           "summary": "三仓库53/51/152个文件基线一致；117/214/185个不同测试通过；原账号/密钥/回执保留；管理页真实浏览器通过。"
@@ -1631,7 +1676,7 @@
       "artifacts": [
         {
           "path": "CB_MCP/docs/testing/relocation-20261106.md",
-          "sha256": "848a604634da54bef0791e88c867d22fae714be75b2b0173067844434a43f8f7",
+          "sha256": "b60732c02811a75a2e78dae18f7576bc86bf0654eac12bfa93b3b0268dd4474e",
           "summary": "迁移完整性、数据保留、服务恢复、回归与真实管理页验收。"
         }
       ],
@@ -1645,21 +1690,31 @@
       "acceptance_results": [
         {
           "criterion_id": "AC-22",
-          "evidence": [],
-          "status": "unverified",
-          "summary": "提交前测试、暂存审阅及远端同步核对；待执行正常推送。"
+          "evidence": [
+            "CB_XHS: fcaf0fbfc0f88446b653313f0139f9b2da8b5c3b (codex/fastapi-decoupling)",
+            "CB_DY: 12486bf436bd32587195cace2274fe4b012a3175 (codex/fastapi-decoupling)",
+            "CB_MCP: a167dceeda66fef086dae5e0b372615dbf11e27f (codex/mcp-service)"
+          ],
+          "status": "passed",
+          "summary": "三个现有开发分支正常推送，远端HEAD逐一核对一致；无私密数据入库。"
         }
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "CB_MCP/docs/testing/relocation-20261106.md",
+          "sha256": "b60732c02811a75a2e78dae18f7576bc86bf0654eac12bfa93b3b0268dd4474e",
+          "summary": "提交前已验证的代码与迁移交付说明；具体提交和远端核对见本记录操作账目。"
+        }
+      ],
       "depends_on": [
         "U-20"
       ],
       "id": "U-21",
       "required": true,
-      "status": "in_progress",
+      "status": "completed",
       "title": "提交并推送三个仓库的授权改动"
     }
   ],
-  "updated_at": "2026-11-06T11:33:13.790661+00:00"
+  "updated_at": "2026-11-06T11:41:21.152180+00:00"
 }
 ```
